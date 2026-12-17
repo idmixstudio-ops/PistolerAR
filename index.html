@@ -149,6 +149,45 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pVolR::-moz-range-progress{height:12px;background:#cfc7a8;border-radius:7px}
 #pVolR::-moz-range-thumb{width:22px;height:40px;border-radius:4px;background:#d8d4bf;border:2px solid #2b2c24}
 #settings{z-index:14}
+/* ===== salon multijoueur ===== */
+#lobby{background:#0c0e0b;isolation:isolate}
+#lobby:before{content:'';position:absolute;inset:0;z-index:-1;background:url(ui/menu_bg_blur.webp) center/cover no-repeat}
+#lstage{width:1000px;height:560px}
+#lframe{width:980px;height:540px;padding:70px 34px 26px;display:flex;flex-direction:column;gap:16px;color:#e8dfc4}
+#ltitle{position:absolute;top:8px;left:0;right:0;text-align:center;font:900 34px/1 'Arial Black',Impact,sans-serif;letter-spacing:6px;color:#efe6c9}
+#lClose{position:absolute;top:-6px;right:-4px;width:44px;height:44px;background:url(ui/set_close.webp) center/contain no-repeat}
+#lframe input{background:#1d1f19;border:2px solid #5a5d48;border-radius:4px;color:#efe6c9;font:900 18px/1 'Arial Black',sans-serif;letter-spacing:2px;padding:10px 12px;outline:none;text-transform:uppercase}
+#lframe input:focus{border-color:#8fb35a}
+#lName{width:300px}
+#lcols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lcol{background:#25271fe8;border:1px solid #4a4d3c;border-radius:4px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.lcol span{font:900 13px/1.2 'Arial Black',sans-serif;letter-spacing:1px;text-transform:uppercase;color:#d6c9a2}
+.lcol .mbtn{font-size:17px;padding:16px 18px}
+.lrow{display:flex;gap:10px}
+#lCode{width:150px;text-align:center;font-size:24px!important;letter-spacing:6px!important}
+.lnote{margin:0;font:700 13px/1.3 sans-serif;color:#cfc6a8;opacity:.8}
+#lCodeBox{display:flex;align-items:center;gap:14px;background:#25271fe8;border:1px solid #4a4d3c;border-radius:4px;padding:14px 18px}
+#lCodeBox span{font:900 13px/1 'Arial Black',sans-serif;letter-spacing:2px;color:#d6c9a2}
+#lCodeV{font:900 40px/1 'Arial Black',Impact,sans-serif;letter-spacing:10px;color:#ffd54a;flex:1}
+#lPlayers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lp{display:flex;align-items:center;gap:12px;background:#25271fe8;border:1px solid #4a4d3c;border-radius:4px;padding:14px 16px}
+.lp i{width:12px;height:12px;border-radius:50%;background:#7CFC00}
+.lp b{flex:1;font:900 18px/1 'Arial Black',sans-serif;letter-spacing:1px}
+.lp span{font:900 12px/1 'Arial Black',sans-serif;color:#9fd36a}
+.lp.me{border-color:#8fb35a}
+.lbar{display:flex;justify-content:space-between;margin-top:auto}
+.lbar .mbtn{font-size:16px;padding:14px 18px}
+#lStart:disabled{opacity:.4;filter:grayscale(1)}
+#lStatus{min-height:16px;font:900 14px/1.2 'Arial Black',sans-serif;letter-spacing:1px;color:#ffd54a;text-align:center}
+#hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#c0000088 80%,#e00000cc 100%)}
+#hurt.on{animation:hurt .45s ease-out}
+@keyframes hurt{0%{opacity:1}100%{opacity:0}}
+#mpOver{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0c0e0bcc;pointer-events:auto;z-index:5}
+#mpOver[hidden]{display:none}
+#mpOver b{font:900 64px/1 'Arial Black',Impact,sans-serif;letter-spacing:8px;color:#ff4a3d}
+#mpOver.win b{color:#ffd54a}
+#mpOver span{font:900 16px/1.2 'Arial Black',sans-serif;color:#efe6c9}
+#mpOver .mbtn{font-size:16px;padding:14px 20px}
 /* ===== détection des personnes + touches ===== */
 #score{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:linear-gradient(#4a5038,#33382a);border:2px solid #737a5a;border-radius:6px;
   color:#d6c9a2;font:900 12px/1 'Arial Black',sans-serif;letter-spacing:2px;padding:8px 14px;pointer-events:none}
@@ -175,6 +214,8 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <video id="cam" playsinline muted autoplay></video>
   <div id="demo"><div class="wall"></div><div class="tree"></div><div class="txt">Mode démo (sans caméra)</div></div>
   <div id="hud">
+    <div id="hurt"></div>
+    <div id="mpOver" hidden><b id="mpOverT"></b><span id="mpOverS"></span><button class="mbtn go" id="mpBack">RETOUR AU SALON</button></div>
     <div id="score">POINTS <b id="scoreV">0</b></div>
     <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="msg"></div>
@@ -236,6 +277,24 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <button class="ph " id="fs" style="left:11.3%;top:74%;width:36%;height:11%" aria-label="Plein écran"></button>
   <button class="ph " id="pMenu" style="left:52%;top:74%;width:36.5%;height:11%" aria-label="Menu principal"></button>
 </div></div>
+<div id="lobby" class="ovl"><div id="lstage" class="stage"><div class="frame" id="lframe">
+  <div id="ltitle">MULTIJOUEUR</div>
+  <button id="lClose" class="mb" aria-label="Fermer"></button>
+  <div id="lHome">
+    <div class="srow">Ton pseudo<input id="lName" maxlength="14" autocomplete="nickname" placeholder="SOLDAT"></div>
+    <div id="lcols">
+      <div class="lcol"><span>Créer une partie et inviter un ami</span><button class="mbtn go" id="lCreate">＋ CRÉER UN SALON</button></div>
+      <div class="lcol"><span>Rejoindre avec le code d'un ami</span><div class="lrow"><input id="lCode" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button class="mbtn" id="lJoin">➜ REJOINDRE</button></div></div>
+    </div>
+    <p class="lnote">Duel à 2 joueurs. 100 points de vie, 2 points par balle qui touche.</p>
+  </div>
+  <div id="lRoom" hidden>
+    <div id="lCodeBox"><span>CODE DU SALON</span><b id="lCodeV">-----</b><button class="mbtn" id="lCopy">COPIER</button><button class="mbtn" id="lShare">PARTAGER</button></div>
+    <div id="lPlayers"></div>
+    <div class="lbar"><button class="mbtn" id="lLeave">QUITTER LE SALON</button><button class="mbtn go" id="lStart">▶ COMMENCER</button></div>
+  </div>
+  <div id="lStatus"></div>
+</div></div></div>
 <div id="mtoast"></div>
 <audio id="bgm" src="audio/menu.mp3" loop preload="auto"></audio>
 <div id="editbar"><span>✥ Glisse et règle</span><label id="szLbl">TAILLE <input type="range" id="sz" min="50" max="170" step="1"> <b id="szVal">100%</b></label><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
@@ -244,6 +303,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
 window.__err=m=>{try{let e=document.getElementById('dbg');if(!e){e=document.createElement('div');e.id='dbg';e.style.cssText='position:fixed;left:6px;bottom:4px;z-index:99;color:#ff9f80;font:600 11px/1.3 monospace;max-width:96vw;pointer-events:none';document.body.appendChild(e)}e.textContent='⚠ '+String(m).slice(0,160)}catch(_){}};
 addEventListener('error',e=>__err((e.message||'erreur')+(e.lineno?' (ligne '+e.lineno+')':'')));
@@ -255,7 +315,7 @@ function fitScreen(){
   const W=Math.round(Math.max(w,h)),H=Math.round(Math.min(w,h));
   window.APPW=W;window.APPH=H;const r=document.documentElement.style;r.setProperty('--W',W+'px');r.setProperty('--H',H+'px');
   const fit=(id,dw,dh,max)=>{const e=document.getElementById(id);if(e){const k=Math.min(W/dw,H/dh,max||9);e.style.transform='translate(-50%,-50%) scale('+k+')'}};
-  fit('spstage',820,380,1.4);fit('mstage',1040,670,1.6);fit('sstage',1080,580,1.6);fit('pstage',860,830,1.2);
+  fit('spstage',820,380,1.4);fit('mstage',1040,670,1.6);fit('sstage',1080,580,1.6);fit('pstage',860,830,1.2);fit('lstage',1040,600,1.5);
   if(window.G3Dsize)window.G3Dsize();
   if(window.keepInside)keepInside();
 }
@@ -560,6 +620,7 @@ function click(){play('empty',.22,1.15)}   // petit clic métallique pour les bo
 
 function shoot(){
   if(EDIT)return;
+  if(MP.inGame&&MP.players[MP.me]&&!MP.players[MP.me].alive)return;
   audio();
   const now=performance.now();
   if(reloading||now-lastShot<RATE-5)return;
@@ -592,7 +653,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){$('game').style.visibility='visible';score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){$('game').style.visibility='visible';setHP(100);score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -638,7 +699,7 @@ let detW=null,detReady=false,shotBusy=false,pendingShots=0,score=0;
 function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=3',{type:'module'})}catch(e){window.__err&&__err('Détection : '+e.message);return}
   detW.onmessage=e=>{const d=e.data;if(d.ready&&!d.id){detReady=true;return}
     if(d.error){window.__err&&__err('Détection : '+d.error);shotBusy=false;pendingShots=0;return}
-    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;if(d.onBody)for(let i=0;i<n;i++)setTimeout(hitFx,i*70)}};
+    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;if(d.onBody){for(let i=0;i<n;i++)setTimeout(hitFx,i*70);if(MP.inGame)sendHost({t:'hit',n})}}};
   detW.onerror=e=>{window.__err&&__err('Détection : '+(e.message||'erreur'));shotBusy=false;pendingShots=0}}
 function vidMap(){const v=$('cam'),W=window.APPW||innerWidth,H=window.APPH||innerHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight);return{k,ox:(W-v.videoWidth*k)/2,oy:(H-v.videoHeight*k)/2}}
 async function registerShot(){const v=$('cam');
@@ -653,13 +714,93 @@ function hitFx(){score+=10;$('scoreV').textContent=score;const h=$('hud');
   const mk=document.createElement('i');mk.className='hitmk';h.appendChild(mk);
   const p=document.createElement('b');p.className='pts';p.textContent='+10';p.style.marginLeft=(14+(Math.random()-.5)*24)+'px';h.appendChild(p);
   setTimeout(()=>{mk.remove();p.remove()},950);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+// ===== MULTIJOUEUR : salon par code (connexion directe entre téléphones, PeerJS) =====
+const MP={on:false,host:false,peer:null,conns:{},hostConn:null,code:'',me:'',name:'',players:{},state:'idle',inGame:false};
+function peerOpts(){const q=new URLSearchParams(location.search),o={debug:0,config:{iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
+    {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
+  if(q.get('peerhost')){o.host=q.get('peerhost');o.port=+q.get('peerport')||9000;o.path='/';o.secure=false}   // serveur de test local
+  return o}
+function mkCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+const PID=c=>'reeltactic-'+c.toLowerCase();
+function lstat(t){$('lStatus').textContent=t||''}
+function myName(){let n=($('lName').value||'').trim().toUpperCase().slice(0,14);if(!n)n='SOLDAT-'+Math.floor(Math.random()*90+10);$('lName').value=n;try{localStorage.setItem('mpName',n)}catch(e){}return n}
+function openLobby(){try{$('lName').value=localStorage.getItem('mpName')||''}catch(e){}
+  const q=new URLSearchParams(location.search).get('salon');if(q&&!MP.on)$('lCode').value=q.toUpperCase();
+  $('lobby').classList.add('on');if(MP.on){showRoom();renderPlayers()}else{$('lHome').hidden=false;$('lRoom').hidden=true;lstat('')}}
+function showRoom(){$('lHome').hidden=true;$('lRoom').hidden=false;$('lCodeV').textContent=MP.code}
+function renderPlayers(){const L=$('lPlayers');L.innerHTML='';
+  Object.values(MP.players).forEach(p=>{const d=document.createElement('div');d.className='lp'+(p.id===MP.me?' me':'');
+    d.innerHTML='<i></i><b></b><span></span>';d.querySelector('b').textContent=p.name+(p.host?' ★':'')+(p.id===MP.me?' (TOI)':'');
+    d.querySelector('span').textContent=MP.state==='game'?(p.alive?'HP '+p.hp:'ÉLIMINÉ'):'CONNECTÉ';L.appendChild(d)});
+  const n=Object.keys(MP.players).length;$('lStart').hidden=!MP.host;$('lStart').disabled=n<2;
+  if(MP.on)lstat(MP.host?(n<2?"En attente d'un ami… donne-lui le code.":'Prêt ! Touche COMMENCER.'):'Connecté ! En attente du créateur du salon…')}
+function bcast(m){Object.values(MP.conns).forEach(c=>{try{c.send(m)}catch(e){}})}
+function sendHost(m){if(MP.host)hostRecv(MP.me,m);else if(MP.hostConn)try{MP.hostConn.send(m)}catch(e){}}
+function syncState(){const st={t:'state',players:MP.players,state:MP.state};bcast(st);onState(st)}
+function createRoom(){if(typeof Peer==='undefined'){lstat('Connexion impossible (bibliothèque non chargée).');return}
+  leaveRoom(true);MP.name=myName();MP.host=true;MP.code=mkCode();lstat('Création du salon…');
+  const peer=new Peer(PID(MP.code),peerOpts());MP.peer=peer;
+  peer.on('open',id=>{MP.on=true;MP.me=id;MP.state='lobby';MP.players={[id]:{id,name:MP.name,host:true,hp:100,alive:true}};showRoom();renderPlayers()});
+  peer.on('connection',c=>{
+    if(Object.keys(MP.players).length>=2||MP.state==='game'){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),400)});return}
+    c.on('data',m=>hostRecv(c.peer,m,c));
+    c.on('close',()=>{delete MP.conns[c.peer];if(MP.players[c.peer]){const nm=MP.players[c.peer].name;delete MP.players[c.peer];toast(nm+' A QUITTÉ');if(MP.state==='game')checkEnd();syncState()}})});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){createRoom();return}lstat('Erreur de connexion : '+e.type)})}
+function hostRecv(from,m,c){
+  if(m.t==='hello'&&c){MP.conns[from]=c;MP.players[from]={id:from,name:String(m.name||'JOUEUR').slice(0,14),host:false,hp:100,alive:true};toast(MP.players[from].name+' A REJOINT');syncState();return}
+  if(m.t==='hit'&&MP.state==='game'){const sh=MP.players[from];if(!sh||!sh.alive)return;
+    const tg=Object.values(MP.players).filter(p=>p.id!==from&&p.alive);if(tg.length!==1)return;   // duel : la touche va à l'adversaire
+    const t=tg[0];t.hp=Math.max(0,t.hp-2*Math.max(1,Math.min(10,m.n|0)));if(t.hp<=0)t.alive=false;
+    const h={t:'hurt',to:t.id,by:sh.name,hp:t.hp};if(t.id===MP.me)onHurt(h);else if(MP.conns[t.id])MP.conns[t.id].send(h);
+    syncState();checkEnd()}}
+function checkEnd(){const alive=Object.values(MP.players).filter(p=>p.alive);
+  if(MP.state==='game'&&alive.length<=1){MP.state='lobby';const w=alive[0],m={t:'end',winner:w?w.id:null,wname:w?w.name:''};bcast(m);onEnd(m);
+    Object.values(MP.players).forEach(p=>{p.hp=100;p.alive=true});setTimeout(syncState,300)}}
+function joinRoom(){const code=($('lCode').value||'').trim().toUpperCase();if(code.length!==5){lstat('Entre le code à 5 caractères de ton ami.');return}
+  if(typeof Peer==='undefined'){lstat('Connexion impossible (bibliothèque non chargée).');return}
+  leaveRoom(true);MP.name=myName();MP.host=false;MP.code=code;lstat('Connexion au salon '+code+'…');
+  const peer=new Peer(peerOpts());MP.peer=peer;
+  peer.on('open',id=>{MP.me=id;const c=peer.connect(PID(code),{reliable:true});MP.hostConn=c;
+    const to=setTimeout(()=>{if(!MP.on)lstat('Salon introuvable. Vérifie le code.')},10000);
+    c.on('open',()=>{clearTimeout(to);MP.on=true;c.send({t:'hello',name:MP.name});showRoom()});
+    c.on('data',clientRecv);
+    c.on('close',()=>{if(MP.on){toast('LE SALON A ÉTÉ FERMÉ');const g=MP.inGame;leaveRoom(true);if(g){$('mpOver').hidden=true;toMenu()}openLobby()}})});
+  peer.on('error',e=>lstat(e.type==='peer-unavailable'?'Salon introuvable. Vérifie le code.':'Erreur de connexion : '+e.type))}
+function clientRecv(m){if(m.t==='state')onState(m);else if(m.t==='start')onStart();else if(m.t==='hurt')onHurt(m);else if(m.t==='end')onEnd(m);
+  else if(m.t==='full')lstat('Salon complet ou partie déjà commencée.')}
+function onState(st){MP.players=st.players;MP.state=st.state;renderPlayers();const me=MP.players[MP.me];if(me&&MP.inGame)setHP(me.hp)}
+function startGame(){if(!MP.host||Object.keys(MP.players).length<2)return;MP.state='game';
+  Object.values(MP.players).forEach(p=>{p.hp=100;p.alive=true});bcast({t:'start'});syncState();onStart()}
+function onStart(){$('lobby').classList.remove('on');$('mpOver').hidden=true;MP.inGame=true;$('go').click();setTimeout(()=>{setHP(100);toast('DUEL : TOUCHE TON ADVERSAIRE !')},400)}
+function onHurt(m){if(m.to!==MP.me)return;setHP(m.hp);hurtFx();if(m.hp<=0)showOver('ÉLIMINÉ',m.by+" t'a éliminé. Attends la fin de la partie…",false)}
+function onEnd(m){MP.inGame=false;const win=m.winner===MP.me;showOver(win?'VICTOIRE':'DÉFAITE',win?'Tu as gagné le duel !':(m.wname?m.wname+' a gagné le duel.':'Partie terminée.'),true)}
+function showOver(t,sub,btn){$('mpOverT').textContent=t;$('mpOverS').textContent=sub;$('mpBack').hidden=!btn;$('mpOver').hidden=false;$('mpOver').classList.toggle('win',t==='VICTOIRE')}
+function hurtFx(){const h=$('hurt');h.classList.remove('on');void h.offsetWidth;h.classList.add('on');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
+function leaveRoom(silent){try{MP.peer&&MP.peer.destroy()}catch(e){}
+  Object.assign(MP,{on:false,host:false,peer:null,conns:{},hostConn:null,players:{},state:'idle',inGame:false,code:''});
+  $('lRoom').hidden=true;$('lHome').hidden=false;if(!silent)lstat('')}
+function shareText(){const u='https://idmixstudio-ops.github.io/PistolerAR/?salon='+MP.code;return 'Rejoins mon salon REEL TACTIC ! Code : '+MP.code+'\n'+u+'\nApp Android : https://github.com/idmixstudio-ops/PistolerAR/releases/latest/download/ReelTactic.apk'}
+$('lCreate').onclick=()=>{click();createRoom()};
+$('lJoin').onclick=()=>{click();joinRoom()};
+$('lCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+$('lStart').onclick=()=>{click();startGame()};
+$('lLeave').onclick=()=>{click();leaveRoom()};
+$('lClose').onclick=()=>{click();$('lobby').classList.remove('on')};
+$('lCopy').onclick=async()=>{click();try{await navigator.clipboard.writeText(MP.code);toast('CODE COPIÉ : '+MP.code)}catch(e){toast('CODE : '+MP.code)}};
+$('lShare').onclick=async()=>{click();try{if(navigator.share){await navigator.share({title:'REEL TACTIC',text:shareText()});return}}catch(e){}
+  try{await navigator.clipboard.writeText(shareText());toast('INVITATION COPIÉE')}catch(e){toast('CODE : '+MP.code)}};
+$('mpBack').onclick=()=>{click();$('mpOver').hidden=true;toMenu();openLobby()};
+if(new URLSearchParams(location.search).get('salon'))setTimeout(()=>{},0);
 function toast(t){const m=$('mtoast');m.textContent=t;m.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>m.classList.remove('on'),1800)}
 document.querySelectorAll('.mb[data-a]').forEach(b=>b.addEventListener('click',()=>{
   audio();click(700);
   switch(b.dataset.a){
     case 'solo':$('go').click();break;
     case 'train':$('demoBtn').click();break;
-    case 'multi':toast('MULTIJOUEUR : BIENTÔT DISPONIBLE');break;
+    case 'multi':openLobby();break;
     case 'settings':uiSettings();$('settings').classList.remove('ingame');$('settings').classList.add('on');break;
     case 'close':$('settings').classList.remove('on','ingame');break;
     case 'inv':toast('ARME ÉQUIPÉE : AK-74');break;
