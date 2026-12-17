@@ -20,13 +20,13 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #demo .tree{position:absolute;right:16%;top:22%;width:14%;height:46%;background:#2c5a34;border-radius:50% 50% 8% 8%}
 #demo .txt{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.7;background:#0008;padding:4px 10px;border-radius:12px;white-space:nowrap}
 #hud{position:absolute;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
-#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
+#cross{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%)}
 #cross i{position:absolute;background:#fff;box-shadow:0 0 3px #000}
-#cross i:nth-child(1){left:50%;top:0;width:2px;height:14px;margin-left:-1px}
-#cross i:nth-child(2){left:50%;bottom:0;width:2px;height:14px;margin-left:-1px}
-#cross i:nth-child(3){top:50%;left:0;height:2px;width:14px;margin-top:-1px}
-#cross i:nth-child(4){top:50%;right:0;height:2px;width:14px;margin-top:-1px}
-#cross b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#f33;border-radius:50%}
+#cross i:nth-child(1){left:50%;top:0;width:1.5px;height:8px;margin-left:-.75px}
+#cross i:nth-child(2){left:50%;bottom:0;width:1.5px;height:8px;margin-left:-.75px}
+#cross i:nth-child(3){top:50%;left:0;height:1.5px;width:8px;margin-top:-.75px}
+#cross i:nth-child(4){top:50%;right:0;height:1.5px;width:8px;margin-top:-.75px}
+#cross b{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#f33;border-radius:50%}
 #gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* ===== HUD style militaire (images ui/) ===== */
 .bar{position:absolute;pointer-events:none}
@@ -343,7 +343,7 @@ const G3D=(()=>{
   // flash de bouche
   function glow(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
     g.addColorStop(0,'#fff3d6');g.addColorStop(.22,'#ffb84d');g.addColorStop(.55,'rgba(255,110,10,.55)');g.addColorStop(1,'rgba(255,70,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
-  const fm=new THREE.MeshBasicMaterial({map:glow(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,opacity:.8});
+  const fm=new THREE.MeshBasicMaterial({map:glow(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false,opacity:.8});
   const flash=new THREE.Group();
   for(const r of[0,Math.PI/2]){const p=new THREE.Mesh(new THREE.PlaneGeometry(.18,.18),fm);p.rotation.z=r;flash.add(p)}
   flash.add(new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),fm));
@@ -408,7 +408,7 @@ const G3D=(()=>{
   API._dbg=()=>{const v=new THREE.Vector3();muzzle(v);return{m:v.toArray(),tipIdx,tip:!!tipMesh,flash:flash.visible,fp:flash.position.toArray()}};
   function muzzle(v){
     if(barrelB){barrelB.getWorldPosition(v);v.z-=.05;return v}
-    if(tipMesh&&tipIdx>=0){tipMesh.boneTransform(tipIdx,v);tipMesh.localToWorld(v);v.z-=.11;return v}
+    if(tipMesh&&tipIdx>=0){tipMesh.boneTransform(tipIdx,v);tipMesh.localToWorld(v);v.z-=.28;v.y+=.01;return v}
     return gun.localToWorld(v.set(0,.033,-.305))}
   function ejectPos(v){
     if(slideB){slideB.getWorldPosition(v);v.x+=.02;return v}
