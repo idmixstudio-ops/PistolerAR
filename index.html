@@ -135,12 +135,6 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pVolR::-moz-range-progress{height:12px;background:#cfc7a8;border-radius:7px}
 #pVolR::-moz-range-thumb{width:22px;height:40px;border-radius:4px;background:#d8d4bf;border:2px solid #2b2c24}
 #settings{z-index:14}
-#impacts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.hole{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;background:url(ui/impact.png) center/contain no-repeat;mix-blend-mode:multiply;opacity:.8;
-  animation:holefade 1.1s ease-in forwards}
-.hole:after{content:'';position:absolute;inset:4px;background:url(ui/flash08.png) center/contain no-repeat;mix-blend-mode:normal;animation:spark .12s linear forwards}
-@keyframes holefade{0%,45%{opacity:.8}100%{opacity:0}}
-@keyframes spark{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.2)}}
 #pause,#settings.ingame{background:#0c0e0b59;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
 #warn{font-size:11px;opacity:.85;max-width:1000px;margin:0;color:#f1e8cc;background:#0c0e0bb3;padding:2px 8px;border-radius:3px}
 #err{color:#ff8a80;font-size:13px;margin:0;min-height:0}
@@ -156,7 +150,6 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <video id="cam" playsinline muted autoplay></video>
   <div id="demo"><div class="wall"></div><div class="tree"></div><div class="txt">Mode démo (sans caméra)</div></div>
   <div id="hud">
-    <div id="impacts"></div>
     <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="msg"></div>
     <canvas id="gl"></canvas>
@@ -514,13 +507,6 @@ function noise(dur,vol,freq){
 }
 function click(f=900){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g);g.connect(master);o.start();o.stop(ac.currentTime+.07)}
 
-function impact(){const box=$('impacts');if(!box)return;
-  const W=window.APPW||innerWidth,H=window.APPH||innerHeight,sp=AUTO?16:5;
-  const h=document.createElement('i');h.className='hole';
-  h.style.left=(W/2+(Math.random()-.5)*2*sp)+'px';h.style.top=(H/2+(Math.random()-.5)*2*sp)+'px';
-  h.style.transform='scale('+(.8+Math.random()*.4)+') rotate('+Math.random()*360+'deg)';
-  box.appendChild(h);h.addEventListener('animationend',e=>{if(e.animationName==='holefade')h.remove()});
-  while(box.children.length>25)box.firstChild.remove()}
 function shoot(){
   if(EDIT)return;
   audio();
@@ -530,7 +516,7 @@ function shoot(){
   lastShot=now;mag--;render();
   noise(.18,.7,2500);
   if(navigator.vibrate)navigator.vibrate(30);
-  G3D.fire();impact();
+  G3D.fire();
   if(mag===0)say('Chargeur vide ! Recharge');
 }
 function reload(){
