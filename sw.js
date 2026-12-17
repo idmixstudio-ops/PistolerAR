@@ -4,9 +4,11 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.origin !== location.origin) return;
   if (r.mode === 'navigate' || /\.(html|js|webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/')) {
-    e.respondWith(fetch(r, { cache: 'no-store' }).catch(() => fetch(r)));
+    // on passe l'adresse (et pas la requête d'origine) pour pouvoir demander "sans cache"
+    e.respondWith(fetch(u.href, { cache: 'no-store', credentials: 'same-origin' }).catch(() => fetch(r)));
   }
 });

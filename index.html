@@ -695,7 +695,7 @@ $('layoutBtn').onclick=()=>{audio();click(700);startEdit()};
 $('edSave').onclick=()=>{try{localStorage.setItem('hudLayout',JSON.stringify(curLayout()))}catch(e){}endEdit();toast('DISPOSITION ENREGISTRÉE')};
 $('edCancel').onclick=()=>{applyLayout(layoutBefore);endEdit()};
 $('edReset').onclick=()=>{applyLayout(null);try{localStorage.removeItem('hudLayout')}catch(e){}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=3',{updateViaCache:'none'}).catch(()=>{});
 refit();
 render();
 </script>
