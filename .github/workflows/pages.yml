@@ -6,6 +6,7 @@ on:
 permissions:
   contents: read
   pages: write
+  administration: write
   id-token: write
 concurrency:
   group: pages
@@ -19,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
