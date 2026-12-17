@@ -214,6 +214,7 @@ function fitScreen(){
   const fit=(id,dw,dh,max)=>{const e=document.getElementById(id);if(e){const k=Math.min(W/dw,H/dh,max||9);e.style.transform='translate(-50%,-50%) scale('+k+')'}};
   fit('spstage',820,380,1.4);fit('mstage',1040,620,1.6);fit('sstage',1080,580,1.6);fit('pstage',800,460,1.6);
   if(window.G3Dsize)window.G3Dsize();
+  if(window.keepInside)keepInside();
 }
 function refit(){fitScreen();[60,250,600,1200].forEach(t=>setTimeout(fitScreen,t))}
 ['resize','orientationchange','fullscreenchange','webkitfullscreenchange'].forEach(e=>addEventListener(e,refit));
@@ -517,8 +518,11 @@ function reload(){
   },G3D.reloadMs);
 }
 $('fire').addEventListener('contextmenu',e=>e.preventDefault());
-$('fire').addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();try{$('fire').setPointerCapture(e.pointerId)}catch(_){};$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
-for(const ev of['pointerup','pointercancel','lostpointercapture'])$('fire').addEventListener(ev,()=>{clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')});
+$('fire').addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();firePid=e.pointerId;$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
+let firePid=null;
+function stopFire(e){if(e&&firePid!==null&&e.pointerId!==firePid)return;firePid=null;clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')}
+// le tir continue tant que CE doigt reste posé, même s'il glisse hors du bouton
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,stopFire,true);
 window.onWeapon=w=>{MAG=w.mag;mag=MAG;reserve=w.reserve;RATE=w.rate;AUTO=w.auto&&SET.auto;window._wAuto=w.auto;reloading=false;$('reload').classList.remove('busy');
   magEl.innerHTML='';for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));render()};
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
@@ -526,7 +530,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){$('start').style.display='none';audio();music();render()}
+function begin(){$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -574,7 +578,7 @@ document.querySelectorAll('.mb[data-a]').forEach(b=>b.addEventListener('click',(
   }}));
 // ===== paramètres (réels) =====
 function saveSet(){try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}}
-function applySet(){SENS=SET.sens;setVol();if(G3D.setPR)G3D.setPR({bas:.75,moyen:1,eleve:1.5,ultra:2}[SET.gfx]||1.5);AUTO=!!(window._wAuto&&SET.auto)}
+function applySet(){SENS=SET.sens;setVol();if(G3D.setPR)G3D.setPR({bas:.75,moyen:1,eleve:1.5,ultra:2}[SET.gfx]||1.5);AUTO=(window._wAuto!==false)&&SET.auto}
 function uiSettings(){$('sVol').value=SET.vol;$('sVolV').textContent=SET.vol+'%';$('sSens').value=SET.sens;$('sSensV').textContent=SET.sens+'%';
   for(const[k,id]of[['music','Mus'],['sfx','Sfx']]){$('s'+id).classList.toggle('on',SET[k]);$('s'+id+'On').classList.toggle('on',SET[k]);$('s'+id+'Off').classList.toggle('on',!SET[k])}
   document.querySelectorAll('#sGfx button').forEach(b=>b.classList.toggle('on',b.dataset.v===SET.gfx));
@@ -602,6 +606,9 @@ function applyLayout(L){DRAG.forEach(id=>{const e=$(id);
   if(L&&L[id]){e.style.left=L[id][0]+'%';e.style.top=L[id][1]+'%';e.style.right='auto';e.style.bottom='auto';e.style.scale=L[id][2]||1}
   else{e.style.left=e.style.top=e.style.right=e.style.bottom='';e.style.scale=''}})}
 function curLayout(){const L={};DRAG.forEach(id=>{const r=$(id).getBoundingClientRect();L[id]=[+(r.left/APPW*100).toFixed(2),+(r.top/APPH*100).toFixed(2),+(parseFloat($(id).style.scale)||1).toFixed(2)]});return L}
+function keepInside(){DRAG.forEach(id=>{const e=$(id);if(!e||!e.style.left)return;const r=e.getBoundingClientRect();const W=window.APPW||innerWidth,H=window.APPH||innerHeight;
+  if(!r.width)return;let x=r.left,y=r.top;if(x+r.width>W)x=W-r.width-4;if(y+r.height>H)y=H-r.height-4;x=Math.max(0,x);y=Math.max(0,y);
+  if(x!==r.left||y!==r.top){e.style.left=(x/W*100)+'%';e.style.top=(y/H*100)+'%'}})}
 applyLayout(loadLayout());
 DRAG.forEach(id=>{const el=$(id);let ox=0,oy=0;
   el.addEventListener('pointerdown',e=>{if(!EDIT)return;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(_){}
