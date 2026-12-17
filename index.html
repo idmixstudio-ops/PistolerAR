@@ -233,6 +233,9 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
+window.__err=m=>{try{let e=document.getElementById('dbg');if(!e){e=document.createElement('div');e.id='dbg';e.style.cssText='position:fixed;left:6px;bottom:4px;z-index:99;color:#ff9f80;font:600 11px/1.3 monospace;max-width:96vw;pointer-events:none';document.body.appendChild(e)}e.textContent='⚠ '+String(m).slice(0,160)}catch(_){}};
+addEventListener('error',e=>__err((e.message||'erreur')+(e.lineno?' (ligne '+e.lineno+')':'')));
+addEventListener('unhandledrejection',e=>{const m=String(e.reason&&e.reason.message||e.reason||'');if(!/play\(\)|NotAllowed|AbortError|vibrate/i.test(m))__err(m)});
 // ===== adaptation à chaque écran (téléphone, tablette), toujours en paysage =====
 function fitScreen(){
   const vv=window.visualViewport;let w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;
@@ -265,7 +268,7 @@ function say(t,ms=900){const m=$('msg');m.textContent=t;m.classList.add('on');cl
 
 
 /* ====== Pistolet 3D réaliste ====== */
-const G3D=(()=>{
+const G3D=(()=>{try{
   if(!window.THREE){return{fire(){},reload(){},reloadMs:1100}}
   const cv=$('gl');
   const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
@@ -504,7 +507,7 @@ const G3D=(()=>{
   API.fire=()=>{if(mixer){kickV+=W.auto?.12:.25;playOnce(W.fire)}else{kickV+=.55;slideZ=.045;trigK=.008}flashT=.09;eject();puff()};
   API.reload=()=>{if(mixer)playOnce(W.reload);else reloadT=0};
   return API;
-})();
+}catch(e){console.error('3D indisponible',e);window.__err&&__err('3D : '+(e&&e.message||e));return{fire(){},reload(){},reloadMs:1100,light(){},lightReset(){},setPR(){}}}})();
 
 let ac;
 let master=null;function setVol(){if(master)master.gain.value=SET.sfx?SET.vol/100:0;const m=$('bgm');if(m)m.volume=Math.min(1,SET.vol/100*.85);
