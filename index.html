@@ -542,6 +542,10 @@ $('go').onclick=async()=>{
     $('cam').srcObject=s;await $('cam').play();begin();
     setTimeout(()=>{const v=$('cam');if(v.srcObject&&(!v.videoWidth||v.readyState<2))toast('CAMÉRA NOIRE : VÉRIFIE L\'AUTORISATION DE LA CAMÉRA')},2500);
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
+    // vitesse de la caméra : 60 img/s demandées, au moins 40 si le téléphone le permet
+    try{const fr=caps.frameRate&&caps.frameRate.max;let cur=(tr.getSettings().frameRate)||0;
+      if(cur<40&&(!fr||fr>=40)){try{await tr.applyConstraints({frameRate:{min:40,ideal:Math.min(60,fr||60)}})}catch(e){try{await tr.applyConstraints({frameRate:{ideal:fr||60}})}catch(_){}}}
+      cur=Math.round(tr.getSettings().frameRate||0);if(cur)setTimeout(()=>toast('CAMÉRA : '+cur+' IMG/S'+(cur<40?' (MAX DU TÉLÉPHONE)':'')),900)}catch(e){}
     window.TORCH={tr,ok:!!caps.torch,on:false};
   }catch(e){
     $('err').textContent="Caméra refusée ou bloquée dans cette page ("+(e.name||'erreur')+"). Tu peux lancer le mode démo.";
