@@ -514,23 +514,23 @@ function music(){const m=$('bgm');if(!m)return;if(SET.music&&SET.vol>0&&inMenu()
 function stepVol(d){SET.vol=Math.max(0,Math.min(100,SET.vol+d));try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol();if(window.toast)toast('VOLUME '+SET.vol+'%')}
 document.querySelectorAll('.vup').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(EDIT)return;audio();stepVol(10);click(900)}));
 document.querySelectorAll('.vdn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(EDIT)return;audio();stepVol(-10);click(600)}));
-function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);setVol()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
-function noise(dur,vol,freq){
-  if(!ac)return;const n=ac.sampleRate*dur,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-  s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(master);s.start();
-}
-function click(f=900){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g);g.connect(master);o.start();o.stop(ac.currentTime+.07)}
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);setVol()}catch(e){}}loadSfx();if(ac&&ac.state==='suspended')ac.resume()}
+// ===== sons réels de l'AK (découpés depuis Ak47_sound_effect.mp3) =====
+const SFX={},SFXURL={shot:'audio/ak_shot.mp3',tail:'audio/ak_tail.mp3',reload:'audio/ak_reload.mp3',empty:'audio/ak_empty.mp3',draw:'audio/ak_draw.mp3'};
+function loadSfx(){if(!ac||loadSfx.done)return;loadSfx.done=1;
+  for(const k in SFXURL)fetch(SFXURL[k]).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(buf=>SFX[k]=buf).catch(()=>{})}
+function play(k,gain=1,rate=1){if(!ac||!master||!SFX[k])return null;const s=ac.createBufferSource(),g=ac.createGain();
+  s.buffer=SFX[k];s.playbackRate.value=rate;g.gain.value=gain;s.connect(g);g.connect(master);s.start();return s}
+function click(){play('empty',.22,1.15)}   // petit clic métallique pour les boutons
 
 function shoot(){
   if(EDIT)return;
   audio();
   const now=performance.now();
   if(reloading||now-lastShot<RATE-5)return;
-  if(mag<=0){click(400);say('Chargeur vide ! Recharge');return}
+  if(mag<=0){play('empty',.9);say('Chargeur vide ! Recharge');return}
   lastShot=now;mag--;render();
-  noise(.18,.7,2500);
+  play('shot',.85,.96+Math.random()*.08);burst++;
   if(navigator.vibrate)navigator.vibrate(30);
   G3D.fire();
   if(mag===0)say('Chargeur vide ! Recharge');
@@ -539,15 +539,16 @@ function reload(){
   if(EDIT)return;
   audio();
   if(reloading||mag===MAG||reserve<=0)return;
-  reloading=true;$('reload').classList.add('busy');G3D.reload();say('Rechargement…',G3D.reloadMs);click(500);
+  reloading=true;$('reload').classList.add('busy');G3D.reload();say('Rechargement…',G3D.reloadMs);play('reload',.95);
   setTimeout(()=>{
-    const take=Math.min(MAG-mag,reserve);mag+=take;reserve-=take;reloading=false;$('reload').classList.remove('busy');render();click(1200);
+    const take=Math.min(MAG-mag,reserve);mag+=take;reserve-=take;reloading=false;$('reload').classList.remove('busy');render();
   },G3D.reloadMs);
 }
 $('fire').addEventListener('contextmenu',e=>e.preventDefault());
 $('fire').addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();firePid=e.pointerId;$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
 let firePid=null;
-function stopFire(e){if(e&&firePid!==null&&e.pointerId!==firePid)return;firePid=null;clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')}
+let burst=0;
+function stopFire(e){if(e&&firePid!==null&&e.pointerId!==firePid)return;if(burst>0){play('tail',burst>2?.6:.3);burst=0}firePid=null;clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')}
 // le tir continue tant que CE doigt reste posé, même s'il glisse hors du bouton
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,stopFire,true);
 window.onWeapon=w=>{MAG=w.mag;mag=MAG;reserve=w.reserve;RATE=w.rate;AUTO=w.auto&&SET.auto;window._wAuto=w.auto;reloading=false;$('reload').classList.remove('busy');
@@ -557,7 +558,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){$('game').style.visibility='visible';$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){$('game').style.visibility='visible';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
