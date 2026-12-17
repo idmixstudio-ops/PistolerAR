@@ -149,6 +149,25 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pVolR::-moz-range-progress{height:12px;background:#cfc7a8;border-radius:7px}
 #pVolR::-moz-range-thumb{width:22px;height:40px;border-radius:4px;background:#d8d4bf;border:2px solid #2b2c24}
 #settings{z-index:14}
+/* ===== détection des personnes + touches ===== */
+#dets{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pbox{position:absolute;--c:#9dff6a;transition:left .09s linear,top .09s linear,width .09s linear,height .09s linear;
+  background:linear-gradient(var(--c),var(--c)) 0 0/16px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/2px 16px no-repeat,
+  linear-gradient(var(--c),var(--c)) 100% 0/16px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/2px 16px no-repeat,
+  linear-gradient(var(--c),var(--c)) 0 100%/16px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/2px 16px no-repeat,
+  linear-gradient(var(--c),var(--c)) 100% 100%/16px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/2px 16px no-repeat}
+.pbox span{position:absolute;left:0;top:-17px;white-space:nowrap;font:900 10px/1 'Arial Black',sans-serif;letter-spacing:1px;color:#0c0e0b;background:var(--c);padding:3px 5px}
+.pbox.lock{--c:#ff4a3d}
+.pbox.in span{top:4px;left:4px}
+#score{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:linear-gradient(#4a5038,#33382a);border:2px solid #737a5a;border-radius:6px;
+  color:#d6c9a2;font:900 12px/1 'Arial Black',sans-serif;letter-spacing:2px;padding:8px 14px;pointer-events:none}
+#score b{color:#ffd54a;font-size:15px;margin-left:6px}
+.hitmk{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;animation:hitmk .3s ease-out forwards;
+  background:linear-gradient(45deg,transparent 46%,#ff3b30 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#ff3b30 46% 54%,transparent 54%)}
+@keyframes hitmk{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.pts{position:absolute;left:50%;top:50%;margin:-34px 0 0 14px;pointer-events:none;color:#ffd54a;font:900 18px/1 'Arial Black',sans-serif;
+  -webkit-text-stroke:1px #3e2700;animation:ptsup .9s ease-out forwards}
+@keyframes ptsup{0%{transform:translateY(0) scale(.8);opacity:0}15%{opacity:1;transform:translateY(-6px) scale(1.1)}100%{transform:translateY(-58px) scale(1);opacity:0}}
 #pause,#settings.ingame{background:#0c0e0b66;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 #credits{position:absolute;left:0;right:0;bottom:-2px;text-align:center;font:600 10px/1 sans-serif;color:#cfc6a8;opacity:.6;pointer-events:none}
 #warn{font-size:11px;opacity:.85;max-width:1000px;margin:0;color:#f1e8cc;background:#0c0e0bb3;padding:2px 8px;border-radius:3px}
@@ -165,6 +184,8 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <video id="cam" playsinline muted autoplay></video>
   <div id="demo"><div class="wall"></div><div class="tree"></div><div class="txt">Mode démo (sans caméra)</div></div>
   <div id="hud">
+    <div id="dets"></div>
+    <div id="score">POINTS <b id="scoreV">0</b></div>
     <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="msg"></div>
     <canvas id="gl"></canvas>
@@ -554,7 +575,7 @@ function shoot(){
   lastShot=now;mag--;render();
   play('shot',.85,.96+Math.random()*.08);burst++;
   if(navigator.vibrate)navigator.vibrate(30);
-  G3D.fire();
+  G3D.fire();if(onBody&&dets.some(inCross))hitFx();
 }
 function reload(){
   if(EDIT)return;
@@ -579,7 +600,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){$('game').style.visibility='visible';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){$('game').style.visibility='visible';score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -587,7 +608,7 @@ $('go').onclick=async()=>{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent="Caméra indisponible ici. Utilise le mode démo ou ouvre le jeu sur sa propre adresse https.";return}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});
-    $('cam').srcObject=s;await $('cam').play();begin();
+    $('cam').srcObject=s;await $('cam').play();begin();initDetector();
     setTimeout(()=>{const v=$('cam');if(v.srcObject&&(!v.videoWidth||v.readyState<2))toast('CAMÉRA NOIRE : VÉRIFIE L\'AUTORISATION DE LA CAMÉRA')},2500);
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
     // vitesse de la caméra : 60 img/s demandées, au moins 40 si le téléphone le permet
@@ -618,6 +639,48 @@ setInterval(()=>{const v=$('cam');if(!v.srcObject||v.readyState<2||$('start').st
   for(let i=0;i<n;i++)if(L[i]>=t){const w=L[i]-mean+.01;wx+=(i%32)*w;wy+=Math.floor(i/32)*w;ws+=w}
   const cx=ws?(wx/ws/31)*2-1:0,cy=ws?(wy/ws/17)*2-1:-1;
   G3D.light(mean,cx,cy,Math.max(0,t-mean),r/n/255,g/n/255,b/n/255)},250);
+// ===== détection des personnes (MediaPipe, Google) =====
+const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0';
+const MODEL='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite';
+const SEGM='https://storage.googleapis.com/mediapipe-models/image_segmenter/deeplab_v3/float32/1/deeplab_v3.tflite';
+let detector=null,segmenter=null,personIdx=15,detP=null,dets=[],detBusy=false,score=0,onBody=false;
+function initDetector(){if(detP)return detP;
+  detP=(async()=>{const vision=await import(MPV+'/vision_bundle.mjs');const fs=await vision.FilesetResolver.forVisionTasks(MPV+'/wasm');
+    const opt=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',scoreThreshold:.45,maxResults:5,categoryAllowlist:['person']});
+    try{detector=await vision.ObjectDetector.createFromOptions(fs,opt('GPU'))}catch(e){detector=await vision.ObjectDetector.createFromOptions(fs,opt('CPU'))}
+    // silhouette exacte (pour que la touche soit au point précis du viseur)
+    const so=d=>({baseOptions:{modelAssetPath:SEGM,delegate:d},runningMode:'VIDEO',outputCategoryMask:true,outputConfidenceMasks:false});
+    try{try{segmenter=await vision.ImageSegmenter.createFromOptions(fs,so('GPU'))}catch(e){segmenter=await vision.ImageSegmenter.createFromOptions(fs,so('CPU'))}
+      const lb=segmenter.getLabels?segmenter.getLabels():[];const i=lb.indexOf('person');if(i>=0)personIdx=i}catch(e){segmenter=null}
+    toast('DÉTECTION DES JOUEURS ACTIVÉE')})().catch(e=>{detP=null;window.__err&&__err('Détection : '+(e&&e.message||e))});
+  return detP}
+function vidMap(){const v=$('cam'),W=window.APPW||innerWidth,H=window.APPH||innerHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight);return{k,ox:(W-v.videoWidth*k)/2,oy:(H-v.videoHeight*k)/2}}
+function inCross(d){const cx=(window.APPW||innerWidth)/2,cy=(window.APPH||innerHeight)/2;return cx>=d.x&&cx<=d.x+d.w&&cy>=d.y&&cy<=d.y+d.h}
+function drawDets(list){const box=$('dets');
+  while(box.children.length>list.length)box.lastChild.remove();
+  while(box.children.length<list.length){const e=document.createElement('div');e.className='pbox';e.appendChild(document.createElement('span'));box.appendChild(e)}
+  list.forEach((d,i)=>{const e=box.children[i];e.style.left=d.x+'px';e.style.top=d.y+'px';e.style.width=d.w+'px';e.style.height=d.h+'px';
+    const L=inCross(d)&&onBody;e.classList.toggle('lock',L);e.classList.toggle('in',d.y<24);e.firstChild.textContent=(L?'CIBLE ':'HUMAIN ')+Math.round(d.s*100)+'%'})}
+function detectTick(){const v=$('cam');
+  if(!detector||detBusy||!v.srcObject||v.readyState<2||!v.videoWidth||$('game').style.visibility==='hidden'||$('pause').classList.contains('on')){if(!v.srcObject&&dets.length){dets=[];drawDets(dets)}return}
+  detBusy=true;try{const r=detector.detectForVideo(v,performance.now()),m=vidMap();
+    dets=r.detections.map(d=>{const b=d.boundingBox;return{x:b.originX*m.k+m.ox,y:b.originY*m.k+m.oy,w:b.width*m.k,h:b.height*m.k,s:d.categories[0].score}});
+    // le viseur est-il sur le CORPS (pas seulement dans le cadre) ?
+    onBody=false;
+    if(dets.some(inCross)){
+      if(segmenter){const sr=segmenter.segmentForVideo(v,performance.now()+1),mk=sr.categoryMask;
+        if(mk){const W=window.APPW||innerWidth,H=window.APPH||innerHeight,a=mk.getAsUint8Array(),mw=mk.width,mh=mk.height;
+          const vx=((W/2-m.ox)/m.k)/v.videoWidth*mw,vy=((H/2-m.oy)/m.k)/v.videoHeight*mh;let hit=0;
+          for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=Math.round(vx+dx),y=Math.round(vy+dy);if(x>=0&&y>=0&&x<mw&&y<mh&&a[y*mw+x]===personIdx)hit++}
+          onBody=hit>=6}
+        try{sr.close&&sr.close()}catch(_){}}
+      else onBody=true}
+    drawDets(dets)}catch(e){}detBusy=false}
+setInterval(detectTick,90);
+function hitFx(){score+=10;$('scoreV').textContent=score;const h=$('hud');
+  const mk=document.createElement('i');mk.className='hitmk';h.appendChild(mk);
+  const p=document.createElement('b');p.className='pts';p.textContent='+10';p.style.marginLeft=(14+(Math.random()-.5)*24)+'px';h.appendChild(p);
+  setTimeout(()=>{mk.remove();p.remove()},950);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function toast(t){const m=$('mtoast');m.textContent=t;m.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>m.classList.remove('on'),1800)}
 document.querySelectorAll('.mb[data-a]').forEach(b=>b.addEventListener('click',()=>{
   audio();click(700);
