@@ -42,12 +42,21 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #count{font:900 clamp(13px,2.6vw,24px)/1 Impact,'Arial Black',sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap}
 #count small{color:#d6b86a;font-size:.8em}
 #num span{font:800 clamp(6px,1vw,10px)/1 'Arial Black',sans-serif;letter-spacing:1px;color:#d6c9a2}
-.ibtn{--f:clamp(110px,17vw,150px);position:absolute;pointer-events:auto;border:0;padding:0;border-radius:50%;background:center/contain no-repeat;filter:drop-shadow(0 6px 10px #000c);transition:transform .07s,filter .1s}
-#fire{right:calc(6vw + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:var(--f);height:var(--f);background-image:url(ui/btn_tir.webp)}
-#fire:active,#fire.hold{transform:translateY(-50%) scale(.92);filter:drop-shadow(0 0 16px #ffb74dcc) brightness(1.15)}
-#reload{right:calc(6vw + var(--f)*.72 + env(safe-area-inset-right));top:calc(50% + var(--f)/2 - 12px);width:clamp(86px,13vw,116px);height:clamp(86px,13vw,116px);background-image:url(ui/btn_recharge.webp)}
+.ibtn{--f:clamp(110px,17vw,150px);touch-action:none;-webkit-touch-callout:none;position:absolute;pointer-events:auto;border:0;padding:0;border-radius:50%;background:center/contain no-repeat;filter:drop-shadow(0 6px 10px #000c);transition:transform .07s,filter .1s}
+#fire{right:calc(3vw + env(safe-area-inset-right));top:calc(50% - var(--f)/2);width:var(--f);height:var(--f);background-image:url(ui/btn_tir.webp)}
+#fire:active,#fire.hold{transform:scale(.92);filter:drop-shadow(0 0 16px #ffb74dcc) brightness(1.15)}
+#reload{right:calc(3vw + var(--f)*.62 + env(safe-area-inset-right));top:calc(50% + var(--f)/2 - 12px);width:clamp(86px,13vw,116px);height:clamp(86px,13vw,116px);background-image:url(ui/btn_recharge.webp)}
 #reload:active{transform:scale(.92)}
 #reload.busy{animation:pulse .5s ease-in-out infinite alternate}
+#hud.editing .drag{pointer-events:auto!important;outline:2px dashed #ffd54a;outline-offset:3px;cursor:move;touch-action:none}
+#hud.editing .drag.grab{outline-color:#7CFC00;filter:brightness(1.15) drop-shadow(0 0 14px #ffd54a99)}
+#editbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:30;
+  background:#23261ef2;border:2px solid #6b6f55;border-radius:10px;padding:6px 8px;box-shadow:0 8px 20px #000a}
+#editbar span{color:#d6c9a2;font:700 11px/1.2 sans-serif;max-width:150px}
+.mbtn{background:linear-gradient(#4a5038,#33382a);border:2px solid #737a5a;border-radius:6px;color:#efe6c9;font:900 12px/1 'Arial Black',Impact,sans-serif;letter-spacing:1px;padding:9px 12px;box-shadow:inset 0 1px 0 #ffffff26,0 3px 6px #0008}
+.mbtn:active{transform:scale(.95);filter:brightness(1.2)}
+.mbtn.go{background:linear-gradient(#5d7a3a,#3f5a26);border-color:#8fb35a}
+#layoutBtn{position:absolute;left:6%;bottom:6%;font-size:clamp(8px,1.15vw,11px);padding:7px 9px}
 @keyframes pulse{to{filter:drop-shadow(0 0 14px #e8d9a6cc) brightness(1.25)}}
 #top{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px;pointer-events:auto}
 #top button{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;border:1px solid #ffffff44;
@@ -82,11 +91,11 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="msg"></div>
     <canvas id="gl"></canvas>
-    <div id="hpbar" class="bar"><img src="ui/bar_hp.webp" alt=""><div id="hpin"><i id="hpf"></i><span id="hpt">HP 100 / 100</span></div></div>
-    <div id="ammobar" class="bar"><img src="ui/bar_ammo.webp" alt=""><div id="mag"></div><div id="ammop"><i></i></div><div id="num"><b id="count">30 / ∞</b><span>❚❚ AMMO</span></div></div>
-    <div id="top"><button id="torch" style="display:none" aria-label="Lampe torche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v4l-2 4v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 6z"/><path d="M7 6h10"/><path d="M12 13v3"/></svg></button><button id="fs" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
-    <button id="reload" class="ibtn" aria-label="Recharger"></button>
-    <button id="fire" class="ibtn" aria-label="Tirer"></button>
+    <div id="hpbar" class="bar drag"><img src="ui/bar_hp.webp" alt=""><div id="hpin"><i id="hpf"></i><span id="hpt">HP 100 / 100</span></div></div>
+    <div id="ammobar" class="bar drag"><img src="ui/bar_ammo.webp" alt=""><div id="mag"></div><div id="ammop"><i></i></div><div id="num"><b id="count">30 / ∞</b><span>❚❚ AMMO</span></div></div>
+    <div id="top" class="drag"><button id="torch" style="display:none" aria-label="Lampe torche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v4l-2 4v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 6z"/><path d="M7 6h10"/><path d="M12 13v3"/></svg></button><button id="fs" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <button id="reload" class="ibtn drag" aria-label="Recharger"></button>
+    <button id="fire" class="ibtn drag" aria-label="Tirer"></button>
   </div>
 </div>
 
@@ -102,15 +111,17 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <p id="warn">Jeu entre amis, dans un lieu privé. Ne vise jamais des inconnus. · AK-74 : « FPS AK-74m animations » par Cransh (sketchfab.com/ccransh), CC BY 4.0</p>
   <p id="err"></p>
   <button id="go" hidden></button><button id="demoBtn" hidden></button>
-  <div id="settings" class="ovl"><div class="pnl"><img src="ui/menu_settings.webp" alt="Paramètres"><button class="hs" data-a="close" style="left:86%;top:5%;width:9%;height:10%" aria-label="close"></button></div></div>
+  <div id="settings" class="ovl"><div class="pnl"><img src="ui/menu_settings.webp" alt="Paramètres"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><button class="hs" data-a="close" style="left:86%;top:5%;width:9%;height:10%" aria-label="close"></button></div></div>
   <div id="mtoast"></div>
+</div>
+<div id="editbar"><span>Glisse les boutons avec le doigt</span><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
 </div>
 <div id="rotate"><div style="font-size:60px">📱↻</div><p>Tourne ton téléphone en mode paysage pour jouer.</p></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-let MAG=12,RATE=180,AUTO=false;let mag=MAG,reserve=Infinity,reloading=false,lastShot=0,holdT=null;
+let EDIT=false;let MAG=12,RATE=180,AUTO=false;let mag=MAG,reserve=Infinity,reloading=false,lastShot=0,holdT=null;
 const $=id=>document.getElementById(id);
 const magEl=$('mag');for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));
 function render(){
@@ -355,6 +366,7 @@ function noise(dur,vol,freq){
 function click(f=900){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}
 
 function shoot(){
+  if(EDIT)return;
   audio();
   const now=performance.now();
   if(reloading||now-lastShot<RATE-5)return;
@@ -366,6 +378,7 @@ function shoot(){
   if(mag===0)say('Chargeur vide ! Recharge');
 }
 function reload(){
+  if(EDIT)return;
   audio();
   if(reloading||mag===MAG||reserve<=0)return;
   reloading=true;$('reload').classList.add('busy');G3D.reload();say('Rechargement…',G3D.reloadMs);click(500);
@@ -373,13 +386,14 @@ function reload(){
     const take=Math.min(MAG-mag,reserve);mag+=take;reserve-=take;reloading=false;$('reload').classList.remove('busy');render();click(1200);
   },G3D.reloadMs);
 }
-$('fire').addEventListener('pointerdown',e=>{e.preventDefault();$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
-for(const ev of['pointerup','pointercancel','pointerleave'])$('fire').addEventListener(ev,()=>{clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')});
+$('fire').addEventListener('contextmenu',e=>e.preventDefault());
+$('fire').addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();try{$('fire').setPointerCapture(e.pointerId)}catch(_){};$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])$('fire').addEventListener(ev,()=>{clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')});
 window.onWeapon=w=>{MAG=w.mag;mag=MAG;reserve=w.reserve;RATE=w.rate;AUTO=w.auto;reloading=false;$('reload').classList.remove('busy');
   magEl.innerHTML='';for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));render()};
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
 addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload()});
-$('fs').onclick=()=>{try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+$('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
 function begin(){$('start').style.display='none';audio();render()}
@@ -393,7 +407,7 @@ $('go').onclick=async()=>{
     $('cam').srcObject=s;await $('cam').play();begin();
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
     if(caps.torch){let on=false;const b=$('torch');b.style.display='inline-block';
-      b.onclick=async()=>{on=!on;try{await tr.applyConstraints({advanced:[{torch:on}]});b.classList.toggle('on',on)}catch(e){on=false;say('Lampe indisponible')}}}
+      b.onclick=async()=>{if(EDIT)return;on=!on;try{await tr.applyConstraints({advanced:[{torch:on}]});b.classList.toggle('on',on)}catch(e){on=false;say('Lampe indisponible')}}}
   }catch(e){
     $('err').textContent="Caméra refusée ou bloquée dans cette page ("+(e.name||'erreur')+"). Tu peux lancer le mode démo.";
   }
@@ -410,6 +424,30 @@ document.querySelectorAll('.hs').forEach(b=>b.addEventListener('click',()=>{
     case 'inv':toast('ARME ÉQUIPÉE : AK-74');break;
     case 'quit':try{window.close()}catch(e){}setTimeout(()=>toast("FERME L'ONGLET POUR QUITTER"),200);break;
   }}));
+// ===== disposition des boutons (déplaçables, gardée dans le téléphone) =====
+const DRAG=['hpbar','ammobar','fire','reload','top'];let layoutBefore=null;
+function loadLayout(){try{return JSON.parse(localStorage.getItem('hudLayout')||'null')}catch(e){return null}}
+function applyLayout(L){DRAG.forEach(id=>{const e=$(id);
+  if(L&&L[id]){e.style.left=L[id][0]+'%';e.style.top=L[id][1]+'%';e.style.right='auto';e.style.bottom='auto'}
+  else{e.style.left=e.style.top=e.style.right=e.style.bottom=''}})}
+function curLayout(){const L={};DRAG.forEach(id=>{const r=$(id).getBoundingClientRect();L[id]=[+(r.left/innerWidth*100).toFixed(2),+(r.top/innerHeight*100).toFixed(2)]});return L}
+applyLayout(loadLayout());
+DRAG.forEach(id=>{const el=$(id);let ox=0,oy=0;
+  el.addEventListener('pointerdown',e=>{if(!EDIT)return;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(_){}
+    const r=el.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;el.classList.add('grab')},true);
+  el.addEventListener('pointermove',e=>{if(!EDIT||!el.classList.contains('grab'))return;const r=el.getBoundingClientRect();
+    const x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-ox)),y=Math.max(0,Math.min(innerHeight-r.height,e.clientY-oy));
+    el.style.left=(x/innerWidth*100)+'%';el.style.top=(y/innerHeight*100)+'%';el.style.right='auto';el.style.bottom='auto'});
+  for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,()=>el.classList.remove('grab'));
+});
+function startEdit(){EDIT=true;layoutBefore=curLayout();$('settings').classList.remove('on');$('start').style.display='none';
+  if(!$('cam').srcObject){$('demo').style.display='block';$('cam').style.display='none'}
+  $('hud').classList.add('editing');$('editbar').style.display='flex'}
+function endEdit(){EDIT=false;$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex'}
+$('layoutBtn').onclick=()=>{audio();click(700);startEdit()};
+$('edSave').onclick=()=>{try{localStorage.setItem('hudLayout',JSON.stringify(curLayout()))}catch(e){}endEdit();toast('DISPOSITION ENREGISTRÉE')};
+$('edCancel').onclick=()=>{applyLayout(layoutBefore);endEdit()};
+$('edReset').onclick=()=>{applyLayout(null);try{localStorage.removeItem('hudLayout')}catch(e){}};
 render();
 </script>
 </body>
