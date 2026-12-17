@@ -626,19 +626,26 @@ applySet();
 function goFull(){const d=document.documentElement;try{const r=(d.requestFullscreen||d.webkitRequestFullscreen);if(r&&!document.fullscreenElement){const p=r.call(d,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}
   try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
 // ===== titre découpé en morceaux (pour l'animation d'entrée) =====
+// chaque groupe (mot entier) = un polygone dans l'image d'origine ; dir : -1 gauche, 0 centre, 1 droite
 function buildShards(id,src,iw,ih,dw,parts){const box=$(id),k=dw/iw,out=[];
-  parts.forEach(([x0,x1,y0,y1,dir])=>{const e=document.createElement('i');
+  parts.forEach(([poly,dir])=>{const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
+    const e=document.createElement('i');
     Object.assign(e.style,{left:x0*k+'px',top:y0*k+'px',width:(x1-x0)*k+'px',height:(y1-y0)*k+'px',
-      backgroundImage:'url('+src+')',backgroundSize:(iw*k)+'px '+(ih*k)+'px',backgroundPosition:(-x0*k)+'px '+(-y0*k)+'px'});
+      backgroundImage:'url('+src+')',backgroundSize:(iw*k)+'px '+(ih*k)+'px',backgroundPosition:(-x0*k)+'px '+(-y0*k)+'px',
+      clipPath:'polygon('+poly.map(p=>((p[0]-x0)*k)+'px '+((p[1]-y0)*k)+'px').join(',')+')'});
     e.dataset.dir=dir;box.appendChild(e);out.push(e)});return out}
-const TC=[0,184,248,323,379,454,510,590,690,868,934,1001,1135,1195,1383];
-const SH=[...buildShards('sptitle','ui/title.png',1383,279,720,TC.slice(0,-1).map((x,i)=>[x,TC[i+1],0,279,x<590?-1:x<690?0:1])),
-  ...buildShards('sppow','ui/logo.png',1025,249,220,[[200,680,0,86,-1],[680,830,0,86,1],[0,455,86,249,-1],[455,1025,86,249,1]])];
+const SH=[...buildShards('sptitle','ui/title.png',1383,279,720,[
+    [[[0,0],[514,0],[514,228],[592,228],[592,279],[0,279]],-1],                 // REEL (+ crochet)
+    [[[528,118],[636,118],[636,226],[528,226]],0],                             // emblème
+    [[[606,0],[1383,0],[1383,279],[646,279],[646,116],[606,116]],1]]),          // TACTIC (+ crochet)
+  ...buildShards('sppow','ui/logo.png',1025,249,220,[
+    [[[200,0],[680,0],[680,86],[200,86]],-1],[[[680,0],[830,0],[830,86],[680,86]],1],      // POWERED / BY
+    [[[0,86],[455,86],[455,249],[0,249]],-1],[[[455,86],[1025,86],[1025,249],[455,249]],1]])]; // IDMIX / STUDIO
 // au toucher : les lettres se déchirent (REEL/POWERED/IDMIX à gauche, TACTIC/BY/STUDIO à droite), zoom, puis le menu
 function leaveSplash(){const sp=$('splash');if(sp.classList.contains('boom'))return;audio();goFull();sp.classList.add('boom');
   SH.forEach((e,i)=>{const d=+e.dataset.dir,r=Math.random();
-    e.style.transition='transform .85s cubic-bezier(.55,0,.8,.4) '+(i%8)*28+'ms, opacity .6s ease '+(220+(i%8)*28)+'ms';
-    e.style.transform=d?('translate('+(d*(650+r*350))+'px,'+((r-.5)*160)+'px) rotate('+(d*(10+r*35))+'deg) scale(1.5)'):'scale(5)';
+    e.style.transition='transform .9s cubic-bezier(.5,0,.75,.35) '+i*40+'ms, opacity .55s ease '+(300+i*40)+'ms';
+    e.style.transform=d?('translate('+(d*(420+r*120))+'px,'+((r-.5)*40)+'px) scale(2.6)'):'scale(6)';
     e.style.opacity='0'});
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   setTimeout(()=>{$('start').style.display='flex';$('start').classList.remove('zoomin');void $('start').offsetWidth;$('start').classList.add('zoomin');setVol()},380);
