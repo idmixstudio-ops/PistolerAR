@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pistolet AR 3D</title>
+<meta name="claude:search" content="Prototype de jeu de tir en réalité augmentée pour téléphone, en mode paysage. La caméra affiche le décor réel, avec un pistolet à l'écran, un viseur, un bouton de tir, une barre de munitions et un bouton de rechargement. Ressemble à un laser tag ou à un FPS en caméra.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+#game{position:fixed;inset:0;overflow:hidden}
+video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#demo{background:linear-gradient(#5d7a99 0 55%,#3d4a3a 55%);display:none}
+#demo .wall{position:absolute;left:12%;top:18%;width:22%;height:50%;background:#7b6b58;border:3px solid #54483a}
+#demo .tree{position:absolute;right:16%;top:22%;width:14%;height:46%;background:#2c5a34;border-radius:50% 50% 8% 8%}
+#demo .txt{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.7;background:#0008;padding:4px 10px;border-radius:12px;white-space:nowrap}
+#hud{position:absolute;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
+#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#cross i:nth-child(1){left:50%;top:0;width:2px;height:14px;margin-left:-1px}
+#cross i:nth-child(2){left:50%;bottom:0;width:2px;height:14px;margin-left:-1px}
+#cross i:nth-child(3){top:50%;left:0;height:2px;width:14px;margin-top:-1px}
+#cross i:nth-child(4){top:50%;right:0;height:2px;width:14px;margin-top:-1px}
+#cross b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#f33;border-radius:50%}
+#gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ammo{position:absolute;left:14px;bottom:14px;pointer-events:none}
+#count{font-size:34px;font-weight:800;text-shadow:0 2px 4px #000}
+#count small{font-size:16px;opacity:.8;font-weight:600}
+#mag{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;max-width:260px}
+#mag i{width:12px;height:22px;border-radius:3px;background:#ffcf40;box-shadow:0 0 4px #000}
+#mag i.off{background:#ffffff30}
+#fire{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:#e53935cc;color:#fff;font-weight:800;font-size:15px;pointer-events:auto;box-shadow:0 4px 12px #000a}
+#fire:active{background:#ff6f60;transform:scale(.94)}
+#reload{position:absolute;right:calc(120px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:3px solid #fff;background:#1e88e5cc;color:#fff;font-size:10px;padding:0;font-weight:700;pointer-events:auto}
+#reload:active{transform:scale(.94)}
+#top{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+#top button{background:#0008;color:#fff;border:1px solid #fff6;border-radius:10px;padding:8px 12px;font-size:13px}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:22px;font-weight:800;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+#msg.on{opacity:1}
+#start,#rotate{position:fixed;inset:0;background:#0b0f14;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:10}
+#rotate{display:none;z-index:20}
+#start h1{margin:0 0 8px;font-size:26px}
+#start p,#rotate p{max-width:420px;opacity:.85;font-size:14px;line-height:1.4;margin:6px 0}
+#start button{margin-top:14px;padding:14px 28px;font-size:18px;font-weight:800;border:0;border-radius:12px;background:#e53935;color:#fff}
+#start button.alt{background:#37474f;font-size:14px;padding:10px 18px;font-weight:600}
+#warn{font-size:12px!important;opacity:.6!important}
+@media (orientation:portrait){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="game">
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="demo"><div class="wall"></div><div class="tree"></div><div class="txt">Mode démo (sans caméra)</div></div>
+  <div id="hud">
+    <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="msg"></div>
+    <canvas id="gl"></canvas>
+    <div id="ammo"><div id="count">12 <small>/ 48</small></div><div id="mag"></div></div>
+    <div id="top"><button id="fs">Plein écran</button></div>
+    <button id="reload">RECHARGER</button>
+    <button id="fire">TIR</button>
+  </div>
+</div>
+
+<div id="start">
+  <h1>🔫 Pistolet AR</h1>
+  <p>Étape 1 : caméra, pistolet 3D, bouton de tir et munitions.</p>
+  <p id="warn">Jeu entre amis, dans un lieu privé (maison, jardin). Ne vise jamais des inconnus : l'écran est un jeu, mais ça peut faire peur.</p>
+  <button id="go">Jouer avec la caméra</button>
+  <button class="alt" id="demoBtn">Mode démo (sans caméra)</button>
+  <p id="err" style="color:#ff8a80"></p>
+</div>
+<div id="rotate"><div style="font-size:60px">📱↻</div><p>Tourne ton téléphone en mode paysage pour jouer.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MAG=12;let mag=MAG,reserve=48,reloading=false,lastShot=0;
+const $=id=>document.getElementById(id);
+const magEl=$('mag');for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));
+function render(){
+  $('count').innerHTML=mag+' <small>/ '+reserve+'</small>';
+  [...magEl.children].forEach((b,i)=>b.className=i<mag?'':'off');
+}
+function say(t,ms=900){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)}
+
+
+/* ====== Pistolet 3D ====== */
+const G3D=(()=>{
+  if(!window.THREE){return{fire(){},reload(){}}}
+  const cv=$('gl');
+  const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(50,2,.02,10);
+  function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+  addEventListener('resize',size);size();
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.9));
+  const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(-1,2,1.5);scene.add(sun);
+  const rim=new THREE.DirectionalLight(0x88aaff,.4);rim.position.set(2,0,-1);scene.add(rim);
+
+  const metal=new THREE.MeshPhongMaterial({color:0x2c3036,specular:0xaaaaaa,shininess:90});
+  const steel=new THREE.MeshPhongMaterial({color:0x8d949c,specular:0xffffff,shininess:120});
+  const poly=new THREE.MeshPhongMaterial({color:0x1b1c1f,specular:0x333333,shininess:20});
+  const glove=new THREE.MeshPhongMaterial({color:0x3a3f47,specular:0x222222,shininess:10});
+  const brass=new THREE.MeshPhongMaterial({color:0xd4a73a,specular:0xffe9a0,shininess:100});
+  const box=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(p||gun).add(o);return o};
+
+  const gun=new THREE.Group();scene.add(gun);
+  const slide=new THREE.Group();gun.add(slide);
+  box(.036,.036,.27,metal,0,.032,-.135,slide);        // culasse
+  box(.026,.008,.27,steel,0,.054,-.135,slide);         // dessus brillant
+  for(let i=0;i<6;i++)box(.038,.03,.004,poly,0,.032,-.02-i*.009,slide); // rainures
+  box(.006,.01,.012,poly,0,.063,-.265,slide);          // guidon
+  box(.022,.01,.01,poly,0,.063,-.012,slide);           // hausse
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.0085,.0085,.03,16),steel);
+  bar.rotation.x=Math.PI/2;bar.position.set(0,.028,-.282);gun.add(bar);
+  box(.034,.02,.22,poly,0,.004,-.125);                 // carcasse
+  const grip=box(.036,.135,.054,poly,0,-.06,-.02);grip.rotation.x=-.25;
+  const mag=box(.034,.02,.058,steel,0,-.132,.003);mag.rotation.x=-.25;
+  box(.006,.004,.05,poly,0,-.03,-.085);                // pontet bas
+  box(.006,.028,.004,poly,0,-.016,-.11);               // pontet avant
+  const trig=box(.006,.022,.006,steel,0,-.014,-.07);
+  const hammer=box(.01,.016,.012,steel,0,.056,.004);hammer.rotation.x=.4;
+  // main gantée + avant-bras
+  const fist=box(.058,.085,.07,glove,.004,-.06,-.012);fist.rotation.x=-.25;
+  const thumb=box(.02,.02,.075,glove,-.03,.01,-.04);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.036,.045,.6,16),glove);
+  arm.position.set(.03,-.2,.22);arm.rotation.set(1.1,0,.25);gun.add(arm);
+
+  // flash de bouche
+  function glow(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'#fff');g.addColorStop(.25,'#ffe27a');g.addColorStop(.6,'rgba(255,120,0,.5)');g.addColorStop(1,'rgba(255,80,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+  const fm=new THREE.MeshBasicMaterial({map:glow(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+  const flash=new THREE.Group();
+  for(const r of[0,Math.PI/2]){const p=new THREE.Mesh(new THREE.PlaneGeometry(.18,.18),fm);p.rotation.z=r;flash.add(p)}
+  const side=new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),fm);flash.add(side);
+  flash.position.set(0,.028,-.3);flash.visible=false;gun.add(flash);
+  const fl=new THREE.PointLight(0xffaa44,0,2);fl.position.set(0,.05,-.35);gun.add(fl);
+
+  // douilles
+  const shells=[];
+  const sg=new THREE.CylinderGeometry(.004,.004,.015,8);
+  function eject(){
+    const m=new THREE.Mesh(sg,brass);gun.localToWorld(m.position.set(.02,.05,-.08));scene.add(m);
+    shells.push({m,v:new THREE.Vector3(.5+Math.random()*.4,.6+Math.random()*.4,.25+Math.random()*.3),s:new THREE.Vector3(Math.random()*20,Math.random()*20,Math.random()*20),life:1.1});
+  }
+
+  // état animation
+  const base={x:.2,y:-.15,z:-.42};
+  let kick=0,kickV=0,slideZ=0,flashT=0,reloadT=-1,last=performance.now();
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt=Math.min((now-last)/1000,.05);last=now;const t=now/1000;
+    // ressort de recul
+    kickV+=(-kick*260-kickV*18)*dt;kick+=kickV*dt;
+    slideZ+=(-slideZ*300-(slideZ>0?0:0))*dt; slideZ=Math.max(0,slideZ-dt*.5);
+    slide.position.z=slideZ;hammer.rotation.x=.4+slideZ*10;
+    // rechargement
+    let oy=0,rz=0,rx=0,magY=0;
+    if(reloadT>=0){reloadT+=dt/1.1;const p=reloadT;
+      if(p>=1){reloadT=-1}else{const o=Math.sin(Math.PI*p);oy=-.07*o;rz=.55*o;rx=-.25*o;
+        magY=p>.28&&p<.5?-(p-.28)/.22*.12:p>=.5&&p<.72?-.12+(p-.5)/.22*.12:(p>=.72?0:0);
+        if(p>.28&&p<.5)magY-=0;}}
+    mag.position.y=-.132+magY;
+    gun.position.set(base.x+Math.sin(t*1.3)*.003,base.y+Math.sin(t*1.7)*.004+oy+kick*.1,base.z+kick*.5);
+    gun.rotation.set(.02-kick*5+rx,.1,rz);
+    // flash
+    if(flashT>0){flashT-=dt;const s=.8+Math.random()*.6;flash.scale.setScalar(s);flash.rotation.z=Math.random()*6;flash.visible=true;fl.intensity=2.5}
+    else{flash.visible=false;fl.intensity=0}
+    for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.life-=dt;s.v.y-=3*dt;s.m.position.addScaledVector(s.v,dt);
+      s.m.rotation.x+=s.s.x*dt;s.m.rotation.y+=s.s.y*dt;s.m.rotation.z+=s.s.z*dt;
+      if(s.life<=0){scene.remove(s.m);shells.splice(i,1)}}
+    R.render(scene,cam);
+  }
+  requestAnimationFrame(frame);
+  return{
+    fire(){kickV+=.55;slideZ=.045;flashT=.09;eject()},
+    reload(){reloadT=0}
+  };
+})();
+
+let ac;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
+function noise(dur,vol,freq){
+  if(!ac)return;const n=ac.sampleRate*dur,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(ac.destination);s.start();
+}
+function click(f=900){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}
+
+function shoot(){
+  audio();
+  const now=performance.now();
+  if(reloading||now-lastShot<180)return;
+  if(mag<=0){click(400);say('Chargeur vide ! Recharge');return}
+  lastShot=now;mag--;render();
+  noise(.18,.7,2500);
+  if(navigator.vibrate)navigator.vibrate(30);
+  G3D.fire();
+  if(mag===0)say('Chargeur vide ! Recharge');
+}
+function reload(){
+  audio();
+  if(reloading||mag===MAG||reserve<=0)return;
+  reloading=true;G3D.reload();say('Rechargement…',1100);click(500);
+  setTimeout(()=>{
+    const take=Math.min(MAG-mag,reserve);mag+=take;reserve-=take;reloading=false;render();click(1200);
+  },1100);
+}
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+$('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
+addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload()});
+$('fs').onclick=()=>{try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+
+function begin(){$('start').style.display='none';audio();render()}
+function demo(msg){$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
+$('demoBtn').onclick=()=>demo();
+$('go').onclick=async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent="Caméra indisponible ici. Utilise le mode démo ou ouvre le jeu sur sa propre adresse https.";return}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    $('cam').srcObject=s;await $('cam').play();begin();
+  }catch(e){
+    $('err').textContent="Caméra refusée ou bloquée dans cette page ("+(e.name||'erreur')+"). Tu peux lancer le mode démo.";
+  }
+};
+render();
+</script>
+</body>
+</html>
