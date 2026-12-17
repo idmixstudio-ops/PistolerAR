@@ -79,9 +79,18 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* ===== écran d'intro + menus horizontaux ===== */
 #splash{position:fixed;left:0;top:0;width:var(--W,100%);height:var(--H,100%);z-index:40;background:#0c0e0b;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
 #spstage{width:780px;height:330px;gap:26px}
-#splash.out{opacity:0;pointer-events:none}
-#sptitle{width:720px;height:auto}
-#sppow{width:220px;height:auto;margin-top:-18px}
+#splash.out{opacity:0;pointer-events:none;transition:opacity .3s}
+#sptitle{width:720px;height:145px}
+#sppow{width:220px;height:53px;margin-top:-18px}
+.shards{position:relative;flex:none}
+.shards i{position:absolute;background-repeat:no-repeat;will-change:transform,opacity}
+#splash{transition:background .5s ease}
+#installBtn{font-size:13px;margin-top:4px}
+#splash.boom #installBtn{opacity:0;transition:opacity .2s}
+#splash.boom{background:transparent;pointer-events:none}
+#splash.boom #tap{animation:none;opacity:0;transition:opacity .2s}
+#start.zoomin{animation:zoomin .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes zoomin{from{opacity:0;transform:scale(1.35);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 #tap{color:#d8cfb3;font:900 16px/1 'Arial Black',sans-serif;letter-spacing:3px;animation:blink 1.2s ease-in-out infinite alternate}
 @keyframes blink{from{opacity:.25}to{opacity:1}}
 #start{background:#0c0e0b;isolation:isolate}
@@ -150,7 +159,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
-<div id="game">
+<div id="game" style="visibility:hidden">
   <video id="cam" playsinline muted autoplay></video>
   <div id="demo"><div class="wall"></div><div class="tree"></div><div class="txt">Mode démo (sans caméra)</div></div>
   <div id="hud">
@@ -165,7 +174,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   </div>
 </div>
 
-<div id="splash"><div id="spstage" class="stage"><img id="sptitle" src="ui/title.png" alt="REEL TACTIC"><img id="sppow" src="ui/logo.png" alt="Powered by IDMIX STUDIO"><div id="tap">TOUCHEZ L'ÉCRAN POUR COMMENCER</div></div></div>
+<div id="splash"><div id="spstage" class="stage"><div id="sptitle" class="shards" role="img" aria-label="REEL TACTIC"></div><div id="sppow" class="shards" role="img" aria-label="Powered by IDMIX STUDIO"></div><div id="tap">TOUCHEZ L'ÉCRAN POUR COMMENCER</div><button id="installBtn" class="mbtn" hidden>⬇ INSTALLER LE JEU (PLEIN ÉCRAN AUTOMATIQUE)</button></div></div>
 <div id="start" style="display:none">
   <div id="mvol"><button class="vdn" aria-label="Baisser le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5"/></svg></button><b id="mvolV">80%</b><button class="vup" aria-label="Monter le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button></div>
   <div id="mstage" class="stage">
@@ -498,7 +507,7 @@ const G3D=(()=>{
 let ac;
 let master=null;function setVol(){if(master)master.gain.value=SET.sfx?SET.vol/100:0;const m=$('bgm');if(m)m.volume=Math.min(1,SET.vol/100*.85);
   const t=$('mvolV');if(t)t.textContent=SET.vol+'%';document.querySelectorAll('.volV').forEach(e=>e.textContent=SET.vol+'%');const pr=$('pVolR');if(pr){pr.value=SET.vol;pr.style.setProperty('--p',SET.vol+'%')}music()}
-function inMenu(){return $('start').style.display!=='none'&&$('splash').classList.contains('out')}
+function inMenu(){return $('start').style.display!=='none'&&$('splash').classList.contains('boom')}
 function music(){const m=$('bgm');if(!m)return;if(SET.music&&SET.vol>0&&inMenu()){if(m.paused){const p=m.play();if(p&&p.catch)p.catch(()=>{})}}else if(!m.paused)m.pause()}
 function stepVol(d){SET.vol=Math.max(0,Math.min(100,SET.vol+d));try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol();if(window.toast)toast('VOLUME '+SET.vol+'%')}
 document.querySelectorAll('.vup').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(EDIT)return;audio();stepVol(10);click(900)}));
@@ -546,7 +555,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){$('game').style.visibility='visible';$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -571,7 +580,7 @@ $('torch').onclick=async()=>{if(EDIT)return;audio();click(800);const T=window.TO
   if(!T.ok){toast('LAMPE INDISPONIBLE SUR CE TÉLÉPHONE');return}
   T.on=!T.on;try{await T.tr.applyConstraints({advanced:[{torch:T.on}]});b.classList.toggle('on',T.on)}catch(e){T.on=false;b.classList.remove('on');toast('LAMPE INDISPONIBLE')}};
 function stopCam(){const v=$('cam');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}window.TORCH=null;$('torch').classList.remove('on')}
-function toMenu(){if(EDIT)return;clearInterval(holdT);holdT=null;stopCam();$('start').style.display='flex';$('cam').style.display='';$('demo').style.display='none';music()}
+function toMenu(){if(EDIT)return;$('game').style.visibility='hidden';clearInterval(holdT);holdT=null;stopCam();$('start').style.display='flex';$('cam').style.display='';$('demo').style.display='none';music()}
 function quitGame(){stopCam();try{$('bgm').pause()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
   try{window.close()}catch(e){}
   setTimeout(()=>{if(history.length>1)history.back();else location.replace('about:blank')},250)}
@@ -616,8 +625,37 @@ applySet();
 // ===== écran d'intro : plein écran + paysage au premier toucher =====
 function goFull(){const d=document.documentElement;try{const r=(d.requestFullscreen||d.webkitRequestFullscreen);if(r&&!document.fullscreenElement){const p=r.call(d,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}
   try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
-function leaveSplash(){if($('splash').classList.contains('out'))return;audio();goFull();$('splash').classList.add('out');$('start').style.display='flex';setVol();setTimeout(()=>$('splash').style.display='none',600)}
-$('splash').addEventListener('pointerup',leaveSplash);
+// ===== titre découpé en morceaux (pour l'animation d'entrée) =====
+// chaque groupe (mot entier) = un polygone dans l'image d'origine ; dir : -1 gauche, 0 centre, 1 droite
+function buildShards(id,src,iw,ih,dw,parts){const box=$(id),k=dw/iw,out=[];
+  parts.forEach(([poly,dir])=>{const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
+    const e=document.createElement('i');
+    Object.assign(e.style,{left:x0*k+'px',top:y0*k+'px',width:(x1-x0)*k+'px',height:(y1-y0)*k+'px',
+      backgroundImage:'url('+src+')',backgroundSize:(iw*k)+'px '+(ih*k)+'px',backgroundPosition:(-x0*k)+'px '+(-y0*k)+'px',
+      clipPath:'polygon('+poly.map(p=>((p[0]-x0)*k)+'px '+((p[1]-y0)*k)+'px').join(',')+')'});
+    e.dataset.dir=dir;box.appendChild(e);out.push(e)});return out}
+const SH=[...buildShards('sptitle','ui/title.png',1383,279,720,[
+    [[[0,0],[514,0],[514,228],[592,228],[592,279],[0,279]],-1],                 // REEL (+ crochet)
+    [[[528,118],[636,118],[636,226],[528,226]],0],                             // emblème
+    [[[606,0],[1383,0],[1383,279],[646,279],[646,116],[606,116]],1]]),          // TACTIC (+ crochet)
+  ...buildShards('sppow','ui/logo.png',1025,249,220,[
+    [[[200,0],[680,0],[680,86],[200,86]],-1],[[[680,0],[830,0],[830,86],[680,86]],1],      // POWERED / BY
+    [[[0,86],[455,86],[455,249],[0,249]],-1],[[[455,86],[1025,86],[1025,249],[455,249]],1]])]; // IDMIX / STUDIO
+// au toucher : les lettres se déchirent (REEL/POWERED/IDMIX à gauche, TACTIC/BY/STUDIO à droite), zoom, puis le menu
+function leaveSplash(){const sp=$('splash');if(sp.classList.contains('boom'))return;audio();goFull();sp.classList.add('boom');
+  SH.forEach((e,i)=>{const d=+e.dataset.dir,r=Math.random();
+    e.style.transition='transform .9s cubic-bezier(.5,0,.75,.35) '+i*40+'ms, opacity .55s ease '+(300+i*40)+'ms';
+    e.style.transform=d?('translate('+(d*(420+r*120))+'px,'+((r-.5)*40)+'px) scale(2.6)'):'scale(6)';
+    e.style.opacity='0'});
+  try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+  setTimeout(()=>{$('start').style.display='flex';$('start').classList.remove('zoomin');void $('start').offsetWidth;$('start').classList.add('zoomin');setVol()},380);
+  setTimeout(()=>{sp.classList.add('out')},900);
+  setTimeout(()=>{sp.style.display='none';$('start').classList.remove('zoomin')},1300)}
+$('splash').addEventListener('pointerup',e=>{if(e.target.closest('#installBtn'))return;leaveSplash()});
+// installation sur l'écran d'accueil : le jeu s'ouvre ensuite directement en plein écran et en paysage
+let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('installBtn').hidden=false});
+$('installBtn').addEventListener('click',async e=>{e.stopPropagation();if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(_){}instEvt=null;$('installBtn').hidden=true});
+addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
 if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)setTimeout(leaveSplash,1800);
 
 // ===== disposition des boutons (déplaçables, gardée dans le téléphone) =====
@@ -643,10 +681,10 @@ let SEL=null;function select(el){DRAG.forEach(id=>$(id).classList.remove('sel'))
   const v=Math.round((parseFloat(el.style.scale)||1)*100);$('sz').value=v;$('szVal').textContent=v+'%'}
 $('sz').addEventListener('input',()=>{if(!SEL)return;const v=+$('sz').value;SEL.style.scale=v/100;$('szVal').textContent=v+'%';
   const r=SEL.getBoundingClientRect();if(r.right>APPW||r.bottom>APPH){SEL.style.left=(Math.max(0,APPW-r.width)/APPW*100)+'%';SEL.style.top=(Math.max(0,Math.min(r.top,APPH-r.height))/APPH*100)+'%';SEL.style.right=SEL.style.bottom='auto'}});
-function startEdit(){EDIT=true;setTimeout(music,0);layoutBefore=curLayout();$('settings').classList.remove('on');$('start').style.display='none';
+function startEdit(){EDIT=true;$('game').style.visibility='visible';setTimeout(music,0);layoutBefore=curLayout();$('settings').classList.remove('on');$('start').style.display='none';
   if(!$('cam').srcObject){$('demo').style.display='block';$('cam').style.display='none'}
   $('hud').classList.add('editing');$('editbar').style.display='flex';select($('fire'))}
-function endEdit(){EDIT=false;$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex';music()}
+function endEdit(){EDIT=false;$('game').style.visibility='hidden';$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex';music()}
 $('menuBtn').onclick=()=>{if(EDIT)return;audio();click(700);clearInterval(holdT);holdT=null;$('fire').classList.remove('hold');setVol();$('pause').classList.add('on')};
 $('pVolR').addEventListener('input',()=>{SET.vol=+$('pVolR').value;try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol()});
 $('pResume').onclick=()=>{click(800);$('pause').classList.remove('on')};
