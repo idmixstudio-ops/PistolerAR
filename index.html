@@ -23,24 +23,32 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cross i:nth-child(4){top:50%;right:0;height:2px;width:14px;margin-top:-1px}
 #cross b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#f33;border-radius:50%}
 #gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#ammo{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:none;padding:10px 14px 12px;border-radius:18px;background:linear-gradient(135deg,#ffffff22,#ffffff08);border:1px solid #ffffff33;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px #0006}
-#wname{font-size:11px;letter-spacing:3px;font-weight:800;color:#ffd54a;text-transform:uppercase;opacity:.95}
-#count{font-size:36px;font-weight:900;line-height:1.05;text-shadow:0 2px 6px #0008;font-variant-numeric:tabular-nums}
-#count small{font-size:16px;opacity:.75;font-weight:700}
-#mag{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap;max-width:240px}
-#mag i{width:10px;height:20px;border-radius:3px;background:linear-gradient(#ffe082,#ffb300);box-shadow:0 0 6px #ffb30066}
-#mag.small i{width:5px;height:16px;border-radius:2px}
-#mag i.off{background:#ffffff22;box-shadow:none}
-.rbtn{position:absolute;border-radius:50%;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;font-weight:800;letter-spacing:1.5px;-webkit-user-select:none;transition:transform .08s,box-shadow .15s}
-.rbtn svg{pointer-events:none}
-#fire{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:124px;height:124px;font-size:12px;border:2px solid #ffffff55;
-  background:radial-gradient(circle at 35% 30%,#ff8a80 0,#f44336 38%,#b71c1c 100%);box-shadow:0 0 0 6px #ff525233,0 10px 26px #000a,inset 0 -6px 14px #0005,inset 0 4px 10px #ffffff40}
-#fire:active,#fire.hold{transform:scale(.93);box-shadow:0 0 0 10px #ff525255,0 0 34px #ff5252cc,inset 0 -4px 10px #0006}
-#reload{right:calc(152px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:76px;height:76px;font-size:8px;border:1px solid #ffffff44;
-  background:linear-gradient(135deg,#ffffff2e,#ffffff0d);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 20px #0007,inset 0 1px 0 #ffffff40}
+/* ===== HUD style militaire (images ui/) ===== */
+.bar{position:absolute;pointer-events:none;filter:drop-shadow(0 4px 8px #000a)}
+.bar>img{display:block;width:100%;height:auto}
+#hpbar{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:min(36vw,330px)}
+#hpin{position:absolute;left:18%;top:29%;width:77.3%;height:44.9%;border-radius:3px;overflow:hidden}
+#hpf{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .3s;
+  background:linear-gradient(#ff6b5e 0,#d32f2f 30%,#9b1414 75%,#6d0c0c 100%);box-shadow:inset 0 2px 0 #ffffff40}
+#hpin:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.6%,#ff8a8040 9.6% 10%)}
+#hpt{position:absolute;right:4%;top:50%;transform:translateY(-50%);z-index:1;font:900 clamp(10px,1.9vw,17px)/1 Impact,'Arial Black',sans-serif;color:#f1e6c8;letter-spacing:.5px;text-shadow:0 1px 2px #000}
+#ammobar{left:calc(10px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:min(48vw,440px)}
+#mag{position:absolute;left:28%;top:27%;width:42.8%;height:30%;display:flex;gap:1px;align-items:stretch}
+#mag i{flex:1;min-width:1px;border-radius:45% 45% 1px 1px/30% 30% 1px 1px;background:linear-gradient(90deg,#bdb49a,#f1ead4 45%,#a89f86)}
+#mag i.off{background:none;box-shadow:inset 0 0 0 1px #d8cfb366}
+#ammop{position:absolute;left:28.2%;top:62%;width:42.4%;height:5.5%;border:1px solid #d8cfb388;border-radius:2px;overflow:hidden}
+#ammop i{display:block;height:100%;width:100%;background:#e7dfc6;transition:width .15s}
+#num{position:absolute;left:75.1%;top:21.5%;width:20.4%;height:53.3%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#efe6c9}
+#count{font:900 clamp(13px,2.6vw,24px)/1 Impact,'Arial Black',sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap}
+#count small{color:#d6b86a;font-size:.8em}
+#num span{font:800 clamp(6px,1vw,10px)/1 'Arial Black',sans-serif;letter-spacing:1px;color:#d6c9a2}
+.ibtn{position:absolute;pointer-events:auto;border:0;padding:0;border-radius:50%;background:center/contain no-repeat;filter:drop-shadow(0 6px 10px #000c);transition:transform .07s,filter .1s}
+#fire{right:calc(12px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:clamp(110px,17vw,150px);height:clamp(110px,17vw,150px);background-image:url(ui/btn_tir.webp)}
+#fire:active,#fire.hold{transform:scale(.92);filter:drop-shadow(0 0 16px #ffb74dcc) brightness(1.15)}
+#reload{right:calc(clamp(110px,17vw,150px) + 22px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:clamp(72px,11vw,96px);height:clamp(72px,11vw,96px);background-image:url(ui/btn_recharge.webp)}
 #reload:active{transform:scale(.92)}
-#reload.busy svg{animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(-360deg)}}
+#reload.busy{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{filter:drop-shadow(0 0 14px #e8d9a6cc) brightness(1.25)}}
 #top{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px;pointer-events:auto}
 #top button{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;border:1px solid #ffffff44;
   background:linear-gradient(135deg,#ffffff2e,#ffffff0d);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 16px #0006}
@@ -66,10 +74,11 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="msg"></div>
     <canvas id="gl"></canvas>
-    <div id="ammo"><div id="wname">Pistolet</div><div id="count">12 <small>/ ∞</small></div><div id="mag"></div></div>
+    <div id="hpbar" class="bar"><img src="ui/bar_hp.webp" alt=""><div id="hpin"><i id="hpf"></i><span id="hpt">HP 100 / 100</span></div></div>
+    <div id="ammobar" class="bar"><img src="ui/bar_ammo.webp" alt=""><div id="mag"></div><div id="ammop"><i></i></div><div id="num"><b id="count">30 / ∞</b><span>❚❚ AMMO</span></div></div>
     <div id="top"><button id="torch" style="display:none" aria-label="Lampe torche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v4l-2 4v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 6z"/><path d="M7 6h10"/><path d="M12 13v3"/></svg></button><button id="fs" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
-    <button id="reload" class="rbtn" aria-label="Recharger"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span>RECHARGER</span></button>
-    <button id="fire" class="rbtn" aria-label="Tirer"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="#fff"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>FEU</span></button>
+    <button id="reload" class="ibtn" aria-label="Recharger"></button>
+    <button id="fire" class="ibtn" aria-label="Tirer"></button>
   </div>
 </div>
 
@@ -92,9 +101,10 @@ let MAG=12,RATE=180,AUTO=false;let mag=MAG,reserve=Infinity,reloading=false,last
 const $=id=>document.getElementById(id);
 const magEl=$('mag');for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));
 function render(){
-  $('count').innerHTML=mag+' <small>/ '+(reserve===Infinity?'∞':reserve)+'</small>';
+  $('count').innerHTML=mag+' <small>/ '+(reserve===Infinity?'∞':reserve)+'</small>';$('ammop').firstChild.style.width=(100*mag/MAG)+'%';
   [...magEl.children].forEach((b,i)=>b.className=i<mag?'':'off');
 }
+let HP=100;function setHP(v){HP=Math.max(0,Math.min(100,v));$('hpf').style.width=HP+'%';$('hpt').textContent='HP '+Math.round(HP)+' / 100'}
 function say(t,ms=900){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)}
 
 
@@ -358,8 +368,8 @@ function reload(){
 }
 $('fire').addEventListener('pointerdown',e=>{e.preventDefault();$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
 for(const ev of['pointerup','pointercancel','pointerleave'])$('fire').addEventListener(ev,()=>{clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')});
-window.onWeapon=w=>{$('wname').textContent=w.name;MAG=w.mag;mag=MAG;reserve=w.reserve;RATE=w.rate;AUTO=w.auto;reloading=false;$('reload').classList.remove('busy');
-  magEl.innerHTML='';for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));magEl.classList.toggle('small',MAG>16);render()};
+window.onWeapon=w=>{MAG=w.mag;mag=MAG;reserve=w.reserve;RATE=w.rate;AUTO=w.auto;reloading=false;$('reload').classList.remove('busy');
+  magEl.innerHTML='';for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));render()};
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
 addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload()});
 $('fs').onclick=()=>{try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
