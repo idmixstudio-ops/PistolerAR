@@ -539,18 +539,17 @@ function shoot(){
   audio();
   const now=performance.now();
   if(reloading||now-lastShot<RATE-5)return;
-  if(mag<=0){play('empty',.9);say('Chargeur vide ! Recharge');return}
+  if(mag<=0){play('empty',.9);return}
   lastShot=now;mag--;render();
   play('shot',.85,.96+Math.random()*.08);burst++;
   if(navigator.vibrate)navigator.vibrate(30);
   G3D.fire();
-  if(mag===0)say('Chargeur vide ! Recharge');
 }
 function reload(){
   if(EDIT)return;
   audio();
   if(reloading||mag===MAG||reserve<=0)return;
-  reloading=true;$('reload').classList.add('busy');G3D.reload();say('Rechargement…',G3D.reloadMs);play('reload',.95);
+  reloading=true;$('reload').classList.add('busy');G3D.reload();play('reload',.95);
   setTimeout(()=>{
     const take=Math.min(MAG-mag,reserve);mag+=take;reserve-=take;reloading=false;$('reload').classList.remove('busy');render();
   },G3D.reloadMs);
