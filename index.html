@@ -123,14 +123,18 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #mvol button{width:42px;height:42px;border-radius:6px;border:2px solid #737a5a;background:linear-gradient(#4a5038,#33382a);color:#efe6c9;display:flex;align-items:center;justify-content:center;padding:0}
 #mvol button:active{filter:brightness(1.3);transform:scale(.94)}
 #mvol b{min-width:46px;text-align:center;color:#efe6c9;font:900 13px/1 'Arial Black',sans-serif}
-#pstage{width:760px;height:420px}
-#pframe{width:740px;height:400px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
-#ptitle{color:#efe6c9;font:900 46px/1 'Arial Black',Impact,sans-serif;letter-spacing:8px}
-#pvol{display:flex;align-items:center;gap:12px;background:#25271fe8;border:1px solid #4a4d3c;border-radius:4px;padding:8px 16px;color:#e8dfc4;font:900 15px/1 'Arial Black',sans-serif}
-#pvol button{width:44px;height:44px;border-radius:6px;border:2px solid #737a5a;background:linear-gradient(#4a5038,#33382a);color:#efe6c9;display:flex;align-items:center;justify-content:center;padding:0}
-#pvol b{min-width:56px;text-align:center}
-#pbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:560px}
-#pbtns .mbtn{font-size:16px;padding:16px 10px}
+#pstage{width:834px;height:800px;display:block}
+#pimg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.ph{position:absolute;border:0;padding:0;background:transparent;border-radius:8px;cursor:pointer;transition:background .08s,transform .08s}
+.ph:active{background:#f1e6c82e;transform:scale(.97)}
+#pVolV{position:absolute;left:38.6%;top:39.6%;width:9.6%;height:6.4%;display:flex;align-items:center;justify-content:center;color:#efe6c9;font:900 32px/1 'Arial Black',sans-serif}
+#pVolR{position:absolute;left:49%;top:40.6%;width:26%;height:4.6%;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
+#pVolR::-webkit-slider-runnable-track{height:12px;border-radius:7px;background:linear-gradient(90deg,#cfc7a8 var(--p,80%),#1a1b17 var(--p,80%));border:2px solid #4b4d40}
+#pVolR::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:40px;margin-top:-16px;border-radius:4px;background:linear-gradient(90deg,#8d8b78,#e4e0cc 50%,#8b8b76);border:2px solid #2b2c24}
+#pVolR::-moz-range-track{height:12px;border-radius:7px;background:#1a1b17;border:2px solid #4b4d40}
+#pVolR::-moz-range-progress{height:12px;background:#cfc7a8;border-radius:7px}
+#pVolR::-moz-range-thumb{width:22px;height:40px;border-radius:4px;background:#d8d4bf;border:2px solid #2b2c24}
+#settings{z-index:14}
 #warn{font-size:11px;opacity:.85;max-width:1000px;margin:0;color:#f1e8cc;background:#0c0e0bb3;padding:2px 8px;border-radius:3px}
 #err{color:#ff8a80;font-size:13px;margin:0;min-height:0}
 .ovl{position:fixed;left:0;top:0;width:var(--W,100%);height:var(--H,100%);background:linear-gradient(#00000059,#00000059),url(ui/menu_bg.webp) center/cover no-repeat #0c0e0b;display:none;align-items:center;justify-content:center;z-index:12}
@@ -192,11 +196,17 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="setBar"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><span><button id="setReset">RÉINITIALISER</button> <button class="mbtn go" id="setApply">APPLIQUER</button></span></div>
   </div></div>
 </div>
-<div id="pause" class="ovl"><div id="pstage" class="stage"><div class="frame" id="pframe">
-  <div id="ptitle">PAUSE</div>
-  <div id="pvol"><span>VOLUME</span><button class="vdn" aria-label="Baisser le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5"/></svg></button><b class="volV">80%</b><button class="vup" aria-label="Monter le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button></div>
-  <div id="pbtns"><button class="mbtn go" id="pResume">▶ REPRENDRE</button><button class="mbtn" id="pSettings">⚙ PARAMÈTRES</button><button class="mbtn" id="fs">⛶ PLEIN ÉCRAN</button><button class="mbtn" id="pMenu">⌂ MENU PRINCIPAL</button></div>
-</div></div></div>
+<div id="pause" class="ovl"><div id="pstage" class="stage">
+  <img id="pimg" src="ui/pause_panel.webp" alt="Pause">
+  <button class="ph vdn" style="left:29.0%;top:38.5%;width:8.9%;height:9%" aria-label="Baisser le volume"></button>
+  <button class="ph vup" style="left:77.7%;top:38.3%;width:9.1%;height:9.3%" aria-label="Monter le volume"></button>
+  <b class="volV" id="pVolV">80%</b>
+  <input type="range" id="pVolR" min="0" max="100" aria-label="Volume">
+  <button class="ph " id="pResume" style="left:11.3%;top:59.75%;width:36%;height:9.25%" aria-label="Reprendre"></button>
+  <button class="ph " id="pSettings" style="left:52%;top:59.75%;width:36.5%;height:9.25%" aria-label="Paramètres"></button>
+  <button class="ph " id="fs" style="left:11.3%;top:74%;width:36%;height:11%" aria-label="Plein écran"></button>
+  <button class="ph " id="pMenu" style="left:52%;top:74%;width:36.5%;height:11%" aria-label="Menu principal"></button>
+</div></div>
 <div id="mtoast"></div>
 <audio id="bgm" src="audio/menu.mp3" loop preload="auto"></audio>
 <div id="editbar"><span>✥ Glisse et règle</span><label id="szLbl">TAILLE <input type="range" id="sz" min="50" max="170" step="1"> <b id="szVal">100%</b></label><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
@@ -213,7 +223,7 @@ function fitScreen(){
   const W=Math.round(Math.max(w,h)),H=Math.round(Math.min(w,h));
   window.APPW=W;window.APPH=H;const r=document.documentElement.style;r.setProperty('--W',W+'px');r.setProperty('--H',H+'px');
   const fit=(id,dw,dh,max)=>{const e=document.getElementById(id);if(e){const k=Math.min(W/dw,H/dh,max||9);e.style.transform='translate(-50%,-50%) scale('+k+')'}};
-  fit('spstage',820,380,1.4);fit('mstage',1040,620,1.6);fit('sstage',1080,580,1.6);fit('pstage',800,460,1.6);
+  fit('spstage',820,380,1.4);fit('mstage',1040,620,1.6);fit('sstage',1080,580,1.6);fit('pstage',860,830,1.2);
   if(window.G3Dsize)window.G3Dsize();
   if(window.keepInside)keepInside();
 }
@@ -482,7 +492,7 @@ const G3D=(()=>{
 
 let ac;
 let master=null;function setVol(){if(master)master.gain.value=SET.sfx?SET.vol/100:0;const m=$('bgm');if(m)m.volume=Math.min(1,SET.vol/100*.85);
-  const t=$('mvolV');if(t)t.textContent=SET.vol+'%';document.querySelectorAll('.volV').forEach(e=>e.textContent=SET.vol+'%');music()}
+  const t=$('mvolV');if(t)t.textContent=SET.vol+'%';document.querySelectorAll('.volV').forEach(e=>e.textContent=SET.vol+'%');const pr=$('pVolR');if(pr){pr.value=SET.vol;pr.style.setProperty('--p',SET.vol+'%')}music()}
 function inMenu(){return $('start').style.display!=='none'&&$('splash').classList.contains('out')}
 function music(){const m=$('bgm');if(!m)return;if(SET.music&&SET.vol>0&&inMenu()){if(m.paused){const p=m.play();if(p&&p.catch)p.catch(()=>{})}}else if(!m.paused)m.pause()}
 function stepVol(d){SET.vol=Math.max(0,Math.min(100,SET.vol+d));try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol();if(window.toast)toast('VOLUME '+SET.vol+'%')}
@@ -633,6 +643,7 @@ function startEdit(){EDIT=true;setTimeout(music,0);layoutBefore=curLayout();$('s
   $('hud').classList.add('editing');$('editbar').style.display='flex';select($('fire'))}
 function endEdit(){EDIT=false;$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex';music()}
 $('menuBtn').onclick=()=>{if(EDIT)return;audio();click(700);clearInterval(holdT);holdT=null;$('fire').classList.remove('hold');setVol();$('pause').classList.add('on')};
+$('pVolR').addEventListener('input',()=>{SET.vol=+$('pVolR').value;try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol()});
 $('pResume').onclick=()=>{click(800);$('pause').classList.remove('on')};
 $('pSettings').onclick=()=>{click(700);uiSettings();$('settings').classList.add('on')};
 $('pMenu').onclick=()=>{click(700);$('pause').classList.remove('on');toMenu()};
