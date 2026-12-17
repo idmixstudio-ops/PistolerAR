@@ -253,9 +253,10 @@ if(window.visualViewport)visualViewport.addEventListener('resize',refit);
 if(screen.orientation)screen.orientation.addEventListener('change',refit);
 document.addEventListener('fullscreenchange',refit);
 let EDIT=false;let SENS=65;
-const SDEF={vol:80,music:true,sfx:true,gfx:'eleve',sens:65,auto:true};let SET={...SDEF};
+const SDEF={vol:80,music:true,sfx:true,gfx:'moyen',sens:65,auto:true};let SET={...SDEF};
 try{const o=JSON.parse(localStorage.getItem('settings')||'null');if(o)SET={...SDEF,...o};else{const v=+localStorage.getItem('sens');if(v>=5&&v<=100)SET.sens=v}}catch(e){}
 SENS=SET.sens;
+try{if(!localStorage.getItem('gfxv2')){if(SET.gfx==='eleve'||SET.gfx==='ultra')SET.gfx='moyen';localStorage.setItem('gfxv2','1');localStorage.setItem('settings',JSON.stringify(SET))}}catch(e){}
 let MAG=12,RATE=180,AUTO=false;let mag=MAG,reserve=Infinity,reloading=false,lastShot=0,holdT=null;
 const $=id=>document.getElementById(id);
 const magEl=$('mag');for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));
@@ -271,8 +272,12 @@ function say(t,ms=900){const m=$('msg');m.textContent=t;m.classList.add('on');cl
 const G3D=(()=>{try{
   if(!window.THREE){return{fire(){},reload(){},reloadMs:1100}}
   const cv=$('gl');
-  const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
-  R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:SET.gfx==='eleve'||SET.gfx==='ultra',powerPreference:'default'});
+  R.setPixelRatio(Math.min(devicePixelRatio||1,1));
+  // si la carte graphique du téléphone perd la 3D : recharger proprement (2 fois max), sinon prévenir
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();let n=0;try{n=+sessionStorage.getItem('glLost')||0;sessionStorage.setItem('glLost',n+1)}catch(_){}
+    if(n<2){window.__err&&__err('3D perdue, rechargement…');setTimeout(()=>location.reload(),1200)}
+    else window.__err&&__err('La 3D est bloquée par Chrome : ferme complètement Chrome puis rouvre le jeu.')},false);
   R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
   const scene=new THREE.Scene();
   const cam=new THREE.PerspectiveCamera(50,2,.02,10);
