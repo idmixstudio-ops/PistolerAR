@@ -219,6 +219,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <div class="srow">Sensibilité visée<span class="v"><input type="range" class="rng" id="sSens" min="5" max="100"><span class="num" id="sSensV"></span></span></div>
       <div class="srow">Effets sonores (SFX)<span class="v"><span class="lab" id="sSfxOn">ON</span><button class="tog" id="sSfx" aria-label="Effets sonores"></button><span class="lab" id="sSfxOff">OFF</span></span></div>
       <div class="srow">Tir automatique<span class="seg" id="sAuto"><button data-v="1">ACTIVÉ</button><button data-v="0">DÉSACTIVÉ</button></span></div>
+      <div class="srow">Images / seconde<span class="seg" id="sFps"><button data-v="30">30</button><button data-v="60">60</button><button data-v="120">120</button></span></div>
     </div>
     <div id="setBar"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><span><button id="setReset">RÉINITIALISER</button> <button class="mbtn go" id="setApply">APPLIQUER</button></span></div>
     <div id="credits">AK-74 : « FPS AK-74m animations » par Cransh (sketchfab.com/ccransh), licence CC BY 4.0</div>
@@ -265,7 +266,7 @@ if(screen.orientation)screen.orientation.addEventListener('change',refit);
 document.addEventListener('fullscreenchange',refit);
 let EDIT=false;
 window.__idle=()=>{const g=document.getElementById('game'),p=document.getElementById('pause');return (g&&g.style.visibility==='hidden')||(p&&p.classList.contains('on'))};let SENS=65;
-const SDEF={vol:80,music:true,sfx:true,gfx:'moyen',sens:65,auto:true};let SET={...SDEF};
+const SDEF={vol:80,music:true,sfx:true,gfx:'moyen',sens:65,auto:true,fps:60};let SET={...SDEF};
 try{const o=JSON.parse(localStorage.getItem('settings')||'null');if(o)SET={...SDEF,...o};else{const v=+localStorage.getItem('sens');if(v>=5&&v<=100)SET.sens=v}}catch(e){}
 SENS=SET.sens;
 try{if(!localStorage.getItem('gfxv2')){if(SET.gfx==='eleve'||SET.gfx==='ultra')SET.gfx='moyen';localStorage.setItem('gfxv2','1');localStorage.setItem('settings',JSON.stringify(SET))}}catch(e){}
@@ -504,6 +505,7 @@ const G3D=(()=>{try{
     requestAnimationFrame(frame);
     // économie : rien n'est calculé quand le jeu n'est pas visible (menus, pause, application en arrière-plan)
     if(document.hidden||(window.__idle&&window.__idle())){last=now;return}
+    if(SET.fps<120&&now-last<1000/SET.fps-2)return;   // limite choisie (30 / 60 / 120 images par seconde)
     const dt=Math.min((now-last)/1000,.05);last=now;const t=now/1000;
     kickV+=(-kick*260-kickV*18)*dt;kick+=kickV*dt;
     if(dragging){yawR*=.85;pitR*=.85}
@@ -597,13 +599,13 @@ $('go').onclick=async()=>{
   askMotion();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent="Caméra indisponible ici. Utilise le mode démo ou ouvre le jeu sur sa propre adresse https.";return}
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:SET.fps||60}},audio:false});
     $('cam').srcObject=s;await $('cam').play();begin();initDetector();
     setTimeout(()=>{const v=$('cam');if(v.srcObject&&(!v.videoWidth||v.readyState<2))toast('CAMÉRA NOIRE : VÉRIFIE L\'AUTORISATION DE LA CAMÉRA')},2500);
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
     // vitesse de la caméra : 60 img/s demandées, au moins 40 si le téléphone le permet
     try{const fr=caps.frameRate&&caps.frameRate.max;let cur=(tr.getSettings().frameRate)||0;
-      if(cur<40&&(!fr||fr>=40)){try{await tr.applyConstraints({frameRate:{min:40,ideal:Math.min(60,fr||60)}})}catch(e){try{await tr.applyConstraints({frameRate:{ideal:fr||60}})}catch(_){}}}
+      if(SET.fps>=60&&cur<40&&(!fr||fr>=40)){try{await tr.applyConstraints({frameRate:{min:40,ideal:Math.min(SET.fps,fr||SET.fps)}})}catch(e){try{await tr.applyConstraints({frameRate:{ideal:fr||SET.fps}})}catch(_){}}}
       cur=Math.round(tr.getSettings().frameRate||0);if(cur)setTimeout(()=>toast('CAMÉRA : '+cur+' IMG/S'+(cur<40?' (MAX DU TÉLÉPHONE)':'')),900)}catch(e){}
     window.TORCH={tr,ok:!!caps.torch,on:false};
   }catch(e){
@@ -669,13 +671,19 @@ function applySet(){SENS=SET.sens;setVol();if(G3D.setPR)G3D.setPR({bas:.75,moyen
 function uiSettings(){$('sVol').value=SET.vol;$('sVolV').textContent=SET.vol+'%';$('sSens').value=SET.sens;$('sSensV').textContent=SET.sens+'%';
   for(const[k,id]of[['music','Mus'],['sfx','Sfx']]){$('s'+id).classList.toggle('on',SET[k]);$('s'+id+'On').classList.toggle('on',SET[k]);$('s'+id+'Off').classList.toggle('on',!SET[k])}
   document.querySelectorAll('#sGfx button').forEach(b=>b.classList.toggle('on',b.dataset.v===SET.gfx));
-  document.querySelectorAll('#sAuto button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===SET.auto))}
+  document.querySelectorAll('#sAuto button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===SET.auto));
+  document.querySelectorAll('#sFps button').forEach(b=>b.classList.toggle('on',+b.dataset.v===SET.fps))}
 $('sVol').oninput=()=>{SET.vol=+$('sVol').value;uiSettings();applySet();saveSet()};
 $('sSens').oninput=()=>{SET.sens=+$('sSens').value;uiSettings();applySet();saveSet()};
 $('sMus').onclick=()=>{SET.music=!SET.music;uiSettings();saveSet();music()};
 $('sSfx').onclick=()=>{SET.sfx=!SET.sfx;uiSettings();applySet();saveSet()};
 document.querySelectorAll('#sGfx button').forEach(b=>b.onclick=()=>{SET.gfx=b.dataset.v;uiSettings();applySet();saveSet()});
 document.querySelectorAll('#sAuto button').forEach(b=>b.onclick=()=>{SET.auto=b.dataset.v==='1';uiSettings();applySet();saveSet()});
+document.querySelectorAll('#sFps button').forEach(b=>b.onclick=()=>{SET.fps=+b.dataset.v;uiSettings();saveSet();applyCamFps()});
+// vitesse de la caméra : appliquée tout de suite si la caméra tourne, et le vrai résultat est affiché
+async function applyCamFps(){const v=$('cam');if(!v.srcObject)return;const tr=v.srcObject.getVideoTracks()[0];
+  try{await tr.applyConstraints({frameRate:{ideal:SET.fps}})}catch(e){}
+  const f=Math.round((tr.getSettings&&tr.getSettings().frameRate)||0);if(f)toast('CAMÉRA : '+f+' IMG/S'+(f<SET.fps?' (MAX DU TÉLÉPHONE)':''))}
 $('setReset').onclick=()=>{SET={...SDEF};uiSettings();applySet();saveSet();toast('PARAMÈTRES PAR DÉFAUT')};
 $('setApply').onclick=()=>{applySet();saveSet();const g=$('settings').classList.contains('ingame');$('settings').classList.remove('on','ingame');if(g)$('pause').classList.remove('on');toast('PARAMÈTRES APPLIQUÉS')};
 applySet();

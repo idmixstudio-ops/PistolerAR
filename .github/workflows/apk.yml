@@ -1,0 +1,59 @@
+name: APK Android (Reel Tactic)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Outillage Android (déjà installé sur le serveur GitHub)
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME" | head
+      - name: Rassembler le jeu (fichiers + bibliothèques intégrées)
+        run: bash apk/build-www.sh
+      - name: Créer le projet Android
+        working-directory: apk
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx @capacitor/assets generate --android --iconBackgroundColor '#1b1d17' --splashBackgroundColor '#0c0e0b' || echo "icônes : étape ignorée"
+          python3 native/patch-android.py ${{ github.run_number }}
+          npx cap sync android
+      - name: Compiler l'APK
+        working-directory: apk/android
+        run: |
+          mkdir -p ~/.android && cp ../debug.keystore ~/.android/debug.keystore
+          chmod +x gradlew
+          # nouvelles tentatives si le réseau (Maven) coupe pendant les téléchargements
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon --stacktrace && break || { echo "Tentative $i échouée, nouvel essai…"; sleep 20; }; done
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../ReelTactic.apk
+          ls -la ../ReelTactic.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReelTactic-apk
+          path: apk/ReelTactic.apk
+      - name: Publier l'APK (page « Releases » du dépôt)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-v1.0.${{ github.run_number }}
+          name: REEL TACTIC – APK v1.0.${{ github.run_number }}
+          body: |
+            Application Android de REEL TACTIC (Android 8 et plus).
+            Télécharger : ReelTactic.apk ci-dessous, puis l'ouvrir sur le téléphone (autoriser l'installation depuis cette source).
+          files: apk/ReelTactic.apk
+          make_latest: true

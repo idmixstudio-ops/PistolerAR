@@ -1,1 +1,5 @@
 p9.glb
+apk/node_modules/
+apk/android/
+apk/www/
+apk/*.apk
