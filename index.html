@@ -565,7 +565,7 @@ function shoot(){
   lastShot=now;mag--;render();
   play('shot',.85,.96+Math.random()*.08);burst++;
   if(navigator.vibrate)navigator.vibrate(30);
-  G3D.fire();if(onBody)hitFx();
+  G3D.fire();registerShot();
 }
 function reload(){
   if(EDIT)return;
@@ -629,22 +629,24 @@ setInterval(()=>{const v=$('cam');if(!v.srcObject||v.readyState<2||$('start').st
   for(let i=0;i<n;i++)if(L[i]>=t){const w=L[i]-mean+.01;wx+=(i%32)*w;wy+=Math.floor(i/32)*w;ws+=w}
   const cx=ws?(wx/ws/31)*2-1:0,cy=ws?(wy/ws/17)*2-1:-1;
   G3D.light(mean,cx,cy,Math.max(0,t-mean),r/n/255,g/n/255,b/n/255)},250);
-// ===== détection des personnes, en arrière-plan dans un fil séparé (rien n'est affiché) =====
-let detW=null,detReady=false,detBusy=false,dets=[],onBody=false,score=0;
-function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=2',{type:'module'})}catch(e){window.__err&&__err('Détection : '+e.message);return}
-  detW.onmessage=e=>{const d=e.data;if(d.ready){detReady=true;return}if(d.error){window.__err&&__err('Détection : '+d.error);detBusy=false;return}
-    dets=d.boxes||[];onBody=!!d.onBody;detBusy=false};
-  detW.onerror=e=>{window.__err&&__err('Détection : '+(e.message||'erreur'));detBusy=false}}
+// ===== détection des personnes au moment du tir (fil séparé, rien n'est affiché) =====
+// À chaque tir, l'image EXACTE de ce moment est analysée : les points dépendent de ce qu'il y avait
+// réellement sous le viseur quand tu as tiré. Les balles tirées pendant l'analyse comptent avec cette image.
+let detW=null,detReady=false,shotBusy=false,pendingShots=0,score=0;
+function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=3',{type:'module'})}catch(e){window.__err&&__err('Détection : '+e.message);return}
+  detW.onmessage=e=>{const d=e.data;if(d.ready&&!d.id){detReady=true;return}
+    if(d.error){window.__err&&__err('Détection : '+d.error);shotBusy=false;pendingShots=0;return}
+    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;if(d.onBody)for(let i=0;i<n;i++)setTimeout(hitFx,i*70)}};
+  detW.onerror=e=>{window.__err&&__err('Détection : '+(e.message||'erreur'));shotBusy=false;pendingShots=0}}
 function vidMap(){const v=$('cam'),W=window.APPW||innerWidth,H=window.APPH||innerHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight);return{k,ox:(W-v.videoWidth*k)/2,oy:(H-v.videoHeight*k)/2}}
-async function detectTick(){const v=$('cam');
-  if(!detW||!detReady||detBusy||!v.srcObject||v.readyState<2||!v.videoWidth||$('game').style.visibility==='hidden'||$('pause').classList.contains('on')){if(!v.srcObject){dets=[];onBody=false}return}
-  detBusy=true;
+async function registerShot(){const v=$('cam');
+  if(!detW||!detReady||!v.srcObject||v.readyState<2||!v.videoWidth)return;
+  pendingShots++;if(shotBusy)return;shotBusy=true;
   try{const m=vidMap(),W=window.APPW||innerWidth,H=window.APPH||innerHeight;
     const cx=((W/2-m.ox)/m.k)/v.videoWidth,cy=((H/2-m.oy)/m.k)/v.videoHeight;   // viseur en coordonnées caméra (0..1)
     const sw=480,sh=Math.round(480*v.videoHeight/v.videoWidth);
     const bmp=await createImageBitmap(v,{resizeWidth:sw,resizeHeight:sh,resizeQuality:'low'});
-    detW.postMessage({bmp,cx,cy},[bmp])}catch(e){detBusy=false}}
-setInterval(detectTick,200);
+    detW.postMessage({id:'shot',bmp,cx,cy},[bmp])}catch(e){shotBusy=false;pendingShots=0}}
 function hitFx(){score+=10;$('scoreV').textContent=score;const h=$('hud');
   const mk=document.createElement('i');mk.className='hitmk';h.appendChild(mk);
   const p=document.createElement('b');p.className='pts';p.textContent='+10';p.style.marginLeft=(14+(Math.random()-.5)*24)+'px';h.appendChild(p);
