@@ -1,0 +1,11 @@
+{
+  "appId": "com.idmixstudio.reeltactic",
+  "appName": "Reel Tactic",
+  "webDir": "www",
+  "backgroundColor": "#0c0e0b",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
