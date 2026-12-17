@@ -56,13 +56,21 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #top button.on{background:radial-gradient(circle,#fff59d,#ffca28);color:#3e2700;box-shadow:0 0 22px #ffd54acc}
 #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:22px;font-weight:800;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
 #msg.on{opacity:1}
-#start,#rotate{position:fixed;inset:0;background:#0b0f14;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:10}
-#rotate{display:none;z-index:20}
-#start h1{margin:0 0 8px;font-size:26px}
-#start p,#rotate p{max-width:420px;opacity:.85;font-size:14px;line-height:1.4;margin:6px 0}
-#start button{margin-top:14px;padding:14px 28px;font-size:18px;font-weight:800;border:0;border-radius:12px;background:#e53935;color:#fff}
-#start button.alt{background:#37474f;font-size:14px;padding:10px 18px;font-weight:600}
-#warn{font-size:12px!important;opacity:.6!important}
+#start,#rotate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:10}
+#rotate{display:none;z-index:20;background:#0b0f14;padding:24px}
+#rotate p{max-width:420px;opacity:.85;font-size:14px;line-height:1.4;margin:6px 0}
+#start{background:radial-gradient(ellipse at 50% 40%,#3b4232 0,#1b1f18 60%,#0c0e0b 100%);gap:4px;padding:6px}
+#menu{position:relative;height:min(86vh,560px);aspect-ratio:1100/872;max-width:96vw;filter:drop-shadow(0 14px 28px #000c)}
+#menu>img,.pnl>img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+.hs{position:absolute;border:0;padding:0;background:transparent;border-radius:6px;cursor:pointer;transition:background .1s,transform .08s}
+.hs:active{background:#f1e6c824;transform:scale(.97)}
+#warn{font-size:10px;opacity:.5;max-width:90vw;margin:0;color:#d8cfb3}
+#err{color:#ff8a80;font-size:13px;margin:0;min-height:0}
+.ovl{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:12}
+.ovl.on{display:flex}
+.pnl{position:relative;height:min(92vh,600px);aspect-ratio:1100/857;max-width:96vw}
+#mtoast{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:#2b2f25ee;border:2px solid #6b6f55;color:#efe6c9;font:800 15px/1.2 'Arial Black',sans-serif;letter-spacing:1px;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:15;white-space:nowrap}
+#mtoast.on{opacity:1}
 @media (orientation:portrait){#rotate{display:flex}}
 </style>
 </head>
@@ -83,14 +91,19 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </div>
 
 <div id="start">
-  <h1>🔫 Pistolet AR</h1>
-  <p>Étape 1 : caméra, pistolet 3D, bouton de tir et munitions.</p>
-  <p id="warn">Jeu entre amis, dans un lieu privé (maison, jardin). Ne vise jamais des inconnus : l'écran est un jeu, mais ça peut faire peur.</p>
-  <button id="go">Jouer avec la caméra</button>
-  <button class="alt" id="demoBtn">Mode démo (sans caméra)</button>
-  <label id="pick" style="display:none;margin-top:12px;font-size:14px;background:#37474f;padding:10px 16px;border-radius:12px">📦 Utiliser mon pistolet P9 (p9.glb)<input type="file" id="glbFile" accept=".glb" style="display:none"></label>
-  <p id="warn" style="margin-top:14px">AK-74 : « FPS AK-74m animations » par Cransh (sketchfab.com/ccransh), licence CC BY 4.0</p>
-  <p id="err" style="color:#ff8a80"></p>
+  <div id="menu"><img src="ui/menu_main.webp" alt="Menu principal">
+    <button class="hs" data-a="multi" style="left:9.8%;top:32%;width:81.2%;height:16.7%" aria-label="multi"></button>
+    <button class="hs" data-a="solo" style="left:9.8%;top:51%;width:39.5%;height:13.4%" aria-label="solo"></button>
+    <button class="hs" data-a="settings" style="left:51.4%;top:51%;width:39.6%;height:13.4%" aria-label="settings"></button>
+    <button class="hs" data-a="train" style="left:9.8%;top:66.6%;width:39.5%;height:13.4%" aria-label="train"></button>
+    <button class="hs" data-a="inv" style="left:51.4%;top:66.6%;width:39.6%;height:13.4%" aria-label="inv"></button>
+    <button class="hs" data-a="quit" style="left:37.5%;top:82.2%;width:25.7%;height:8.8%" aria-label="quit"></button>
+  </div>
+  <p id="warn">Jeu entre amis, dans un lieu privé. Ne vise jamais des inconnus. · AK-74 : « FPS AK-74m animations » par Cransh (sketchfab.com/ccransh), CC BY 4.0</p>
+  <p id="err"></p>
+  <button id="go" hidden></button><button id="demoBtn" hidden></button>
+  <div id="settings" class="ovl"><div class="pnl"><img src="ui/menu_settings.webp" alt="Paramètres"><button class="hs" data-a="close" style="left:86%;top:5%;width:9%;height:10%" aria-label="close"></button></div></div>
+  <div id="mtoast"></div>
 </div>
 <div id="rotate"><div style="font-size:60px">📱↻</div><p>Tourne ton téléphone en mode paysage pour jouer.</p></div>
 
@@ -219,9 +232,7 @@ const G3D=(()=>{
   // ====== modèles GLB (bras + arme animés) ======
   const WEAPONS={
     ak:{name:'AK-74',url:'models/ak74.glb',eye:[.06,.47,-.3],look:[.06,.40,1.5],S:1,mag:50,reserve:Infinity,rate:100,auto:true,fx:1.7,
-        idle:'Rig|AK_Idle',fire:'Rig|AK_Shot',reload:'Rig|AK_Reload',draw:'Rig|AK_Draw',gunMat:'ak74m'},
-    p9:{name:'P9',eye:[0,5.32,-0.2],look:[0,5.15,2],S:3.3,mag:12,reserve:Infinity,rate:180,auto:false,
-        idle:'WEP_Idle',fire:'WEP_Fire',reload:'WEP_Reload_01',draw:'WEP_Draw',muzzle:/^Barrel_Bone/,eject:/^Slide_Bone/}
+        idle:'Rig|AK_Idle',fire:'Rig|AK_Shot',reload:'Rig|AK_Reload',draw:'Rig|AK_Draw',gunMat:'ak74m'}
   };
   let mixer=null,acts={},barrelB=null,slideB=null,S=1,cur=null,W=null,tipMesh=null,tipIdx=-1;
   const vmRoot=new THREE.Group();scene.add(vmRoot);
@@ -253,14 +264,10 @@ const G3D=(()=>{
       if(acts[W.draw])playOnce(W.draw);
       if(window.onWeapon)window.onWeapon(W);
   }
-  // sauvegarde du modèle P9 dans le téléphone (IndexedDB)
-  function idb(mode,fn){return new Promise((res,rej)=>{try{const o=indexedDB.open('pistolet-ar',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');
-    o.onsuccess=()=>{const tx=o.result.transaction('m',mode);const r=fn(tx.objectStore('m'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)};o.onerror=()=>rej(o.error)}catch(e){rej(e)}})}
   function parse(buf,key){return new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',g=>{useGLB(g,key);res()},rej))}
-  API.loadFile=async f=>{const buf=await f.arrayBuffer();await parse(buf,'p9');try{await idb('readwrite',st=>st.put(buf,'p9'))}catch(e){}};
+  try{indexedDB.deleteDatabase('pistolet-ar')}catch(e){} // efface l'ancien P9 gardé dans le téléphone
   API.ready=(async()=>{
     if(!THREE.GLTFLoader)return false;
-    try{const buf=await idb('readonly',st=>st.get('p9'));if(buf){await parse(buf,'p9');return true}}catch(e){}
     try{const r=await fetch(WEAPONS.ak.url);if(r.ok){await parse(await r.arrayBuffer(),'ak');return true}}catch(e){}
     return false;
   })();
@@ -391,9 +398,18 @@ $('go').onclick=async()=>{
     $('err').textContent="Caméra refusée ou bloquée dans cette page ("+(e.name||'erreur')+"). Tu peux lancer le mode démo.";
   }
 };
-$('pick').style.display='inline-block';
-$('glbFile')&&($('glbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('pick').firstChild.textContent='Chargement…';
-  try{await G3D.loadFile(f);$('pick').style.display='none'}catch(err){$('pick').firstChild.textContent='Fichier invalide, réessaie'}});
+function toast(t){const m=$('mtoast');m.textContent=t;m.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>m.classList.remove('on'),1800)}
+document.querySelectorAll('.hs').forEach(b=>b.addEventListener('click',()=>{
+  audio();click(700);
+  switch(b.dataset.a){
+    case 'solo':$('go').click();break;
+    case 'train':$('demoBtn').click();break;
+    case 'multi':toast('MULTIJOUEUR : BIENTÔT DISPONIBLE');break;
+    case 'settings':$('settings').classList.add('on');break;
+    case 'close':$('settings').classList.remove('on');break;
+    case 'inv':toast('ARME ÉQUIPÉE : AK-74');break;
+    case 'quit':try{window.close()}catch(e){}setTimeout(()=>toast("FERME L'ONGLET POUR QUITTER"),200);break;
+  }}));
 render();
 </script>
 </body>
