@@ -20,7 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: Outillage Android (déjà installé sur le serveur GitHub)
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME" | head
       - name: Rassembler le jeu (fichiers + bibliothèques intégrées)
         run: bash apk/build-www.sh
       - name: Créer le projet Android
