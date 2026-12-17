@@ -66,10 +66,10 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mbtn.go{background:linear-gradient(#5d7a3a,#3f5a26);border-color:#8fb35a}
 @keyframes pulse{to{filter:brightness(1.3)}}
 #top{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px;pointer-events:auto}
-#top button{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;border:1px solid #ffffff44;
-  background:linear-gradient(135deg,#ffffff2e,#ffffff0d);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#top button{height:44px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:#efe6c9;border:2px solid #737a5a;
+  background:linear-gradient(#4a5038,#33382a);font:900 12px/1 'Arial Black',sans-serif;letter-spacing:1px}
 #top button:active{transform:scale(.92)}
-#top button.on{background:radial-gradient(circle,#fff59d,#ffca28);color:#3e2700}
+#top button.on{background:linear-gradient(#ffe082,#ffb300);color:#3e2700;border-color:#ffe9a8}
 #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:22px;font-weight:800;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
 #msg.on{opacity:1}
 #start,#rotate{position:fixed;left:0;top:0;width:var(--W,100%);height:var(--H,100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:10}
@@ -122,6 +122,14 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #mvol button{width:42px;height:42px;border-radius:6px;border:2px solid #737a5a;background:linear-gradient(#4a5038,#33382a);color:#efe6c9;display:flex;align-items:center;justify-content:center;padding:0}
 #mvol button:active{filter:brightness(1.3);transform:scale(.94)}
 #mvol b{min-width:46px;text-align:center;color:#efe6c9;font:900 13px/1 'Arial Black',sans-serif}
+#pstage{width:760px;height:420px}
+#pframe{width:740px;height:400px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+#ptitle{color:#efe6c9;font:900 46px/1 'Arial Black',Impact,sans-serif;letter-spacing:8px}
+#pvol{display:flex;align-items:center;gap:12px;background:#25271fe8;border:1px solid #4a4d3c;border-radius:4px;padding:8px 16px;color:#e8dfc4;font:900 15px/1 'Arial Black',sans-serif}
+#pvol button{width:44px;height:44px;border-radius:6px;border:2px solid #737a5a;background:linear-gradient(#4a5038,#33382a);color:#efe6c9;display:flex;align-items:center;justify-content:center;padding:0}
+#pvol b{min-width:56px;text-align:center}
+#pbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:560px}
+#pbtns .mbtn{font-size:16px;padding:16px 10px}
 #warn{font-size:11px;opacity:.85;max-width:1000px;margin:0;color:#f1e8cc;background:#0c0e0bb3;padding:2px 8px;border-radius:3px}
 #err{color:#ff8a80;font-size:13px;margin:0;min-height:0}
 .ovl{position:fixed;left:0;top:0;width:var(--W,100%);height:var(--H,100%);background:linear-gradient(#00000059,#00000059),url(ui/menu_bg.webp) center/cover no-repeat #0c0e0b;display:none;align-items:center;justify-content:center;z-index:12}
@@ -141,7 +149,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <canvas id="gl"></canvas>
     <div id="hpbar" class="bar drag"><img src="ui/bar_hp.webp" alt=""><div id="hpin"><i id="hpf"></i><span id="hpt">HP 100 / 100</span></div></div>
     <div id="ammobar" class="bar drag"><img src="ui/bar_ammo.webp" alt=""><div id="mag"></div><div id="ammop"><i></i></div><div id="num"><b id="count">30 / ∞</b><span>❚❚ AMMO</span></div></div>
-    <div id="top" class="drag"><button class="vdn" aria-label="Baisser le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5"/></svg></button><button class="vup" aria-label="Monter le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button><button id="torch" style="display:none" aria-label="Lampe torche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v4l-2 4v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 6z"/><path d="M7 6h10"/><path d="M12 13v3"/></svg></button><button id="menuBtn" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="fs" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div id="top" class="drag"><button id="torch" aria-label="Lampe torche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v4l-2 4v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 6z"/><path d="M7 6h10"/><path d="M12 13v3"/></svg><span>LAMPE</span></button><button id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>MENU</span></button></div>
     <button id="reload" class="ibtn drag" aria-label="Recharger"></button>
     <button id="fire" class="ibtn drag" aria-label="Tirer"></button>
   </div>
@@ -183,6 +191,11 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="setBar"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><span><button id="setReset">RÉINITIALISER</button> <button class="mbtn go" id="setApply">APPLIQUER</button></span></div>
   </div></div>
 </div>
+<div id="pause" class="ovl"><div id="pstage" class="stage"><div class="frame" id="pframe">
+  <div id="ptitle">PAUSE</div>
+  <div id="pvol"><span>VOLUME</span><button class="vdn" aria-label="Baisser le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5"/></svg></button><b class="volV">80%</b><button class="vup" aria-label="Monter le volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button></div>
+  <div id="pbtns"><button class="mbtn go" id="pResume">▶ REPRENDRE</button><button class="mbtn" id="pSettings">⚙ PARAMÈTRES</button><button class="mbtn" id="fs">⛶ PLEIN ÉCRAN</button><button class="mbtn" id="pMenu">⌂ MENU PRINCIPAL</button></div>
+</div></div></div>
 <div id="mtoast"></div>
 <audio id="bgm" src="audio/menu.mp3" loop preload="auto"></audio>
 <div id="editbar"><span>✥ Glisse et règle</span><label id="szLbl">TAILLE <input type="range" id="sz" min="50" max="170" step="1"> <b id="szVal">100%</b></label><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
@@ -199,7 +212,7 @@ function fitScreen(){
   const W=Math.round(Math.max(w,h)),H=Math.round(Math.min(w,h));
   window.APPW=W;window.APPH=H;const r=document.documentElement.style;r.setProperty('--W',W+'px');r.setProperty('--H',H+'px');
   const fit=(id,dw,dh,max)=>{const e=document.getElementById(id);if(e){const k=Math.min(W/dw,H/dh,max||9);e.style.transform='translate(-50%,-50%) scale('+k+')'}};
-  fit('spstage',820,380,1.4);fit('mstage',1040,620,1.6);fit('sstage',1080,580,1.6);
+  fit('spstage',820,380,1.4);fit('mstage',1040,620,1.6);fit('sstage',1080,580,1.6);fit('pstage',800,460,1.6);
   if(window.G3Dsize)window.G3Dsize();
 }
 function refit(){fitScreen();[60,250,600,1200].forEach(t=>setTimeout(fitScreen,t))}
@@ -467,7 +480,7 @@ const G3D=(()=>{
 
 let ac;
 let master=null;function setVol(){if(master)master.gain.value=SET.sfx?SET.vol/100:0;const m=$('bgm');if(m)m.volume=Math.min(1,SET.vol/100*.85);
-  const t=$('mvolV');if(t)t.textContent=SET.vol+'%';music()}
+  const t=$('mvolV');if(t)t.textContent=SET.vol+'%';document.querySelectorAll('.volV').forEach(e=>e.textContent=SET.vol+'%');music()}
 function inMenu(){return $('start').style.display!=='none'&&$('splash').classList.contains('out')}
 function music(){const m=$('bgm');if(!m)return;if(SET.music&&SET.vol>0&&inMenu()){if(m.paused){const p=m.play();if(p&&p.catch)p.catch(()=>{})}}else if(!m.paused)m.pause()}
 function stepVol(d){SET.vol=Math.max(0,Math.min(100,SET.vol+d));try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol();if(window.toast)toast('VOLUME '+SET.vol+'%')}
@@ -523,13 +536,16 @@ $('go').onclick=async()=>{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,min:24}},audio:false});
     $('cam').srcObject=s;await $('cam').play();begin();
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
-    if(caps.torch){let on=false;const b=$('torch');b.style.display='inline-block';
-      b.onclick=async()=>{if(EDIT)return;on=!on;try{await tr.applyConstraints({advanced:[{torch:on}]});b.classList.toggle('on',on)}catch(e){on=false;say('Lampe indisponible')}}}
+    window.TORCH={tr,ok:!!caps.torch,on:false};
   }catch(e){
     $('err').textContent="Caméra refusée ou bloquée dans cette page ("+(e.name||'erreur')+"). Tu peux lancer le mode démo.";
   }
 };
-function stopCam(){const v=$('cam');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}$('torch').style.display='none';$('torch').classList.remove('on')}
+$('torch').onclick=async()=>{if(EDIT)return;audio();click(800);const T=window.TORCH,b=$('torch');
+  if(!T||!$('cam').srcObject){toast('LAMPE : LANCE LE JEU AVEC LA CAMÉRA');return}
+  if(!T.ok){toast('LAMPE INDISPONIBLE SUR CE TÉLÉPHONE');return}
+  T.on=!T.on;try{await T.tr.applyConstraints({advanced:[{torch:T.on}]});b.classList.toggle('on',T.on)}catch(e){T.on=false;b.classList.remove('on');toast('LAMPE INDISPONIBLE')}};
+function stopCam(){const v=$('cam');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}window.TORCH=null;$('torch').classList.remove('on')}
 function toMenu(){if(EDIT)return;clearInterval(holdT);holdT=null;stopCam();$('start').style.display='flex';$('cam').style.display='';$('demo').style.display='none';music()}
 function quitGame(){stopCam();try{$('bgm').pause()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
   try{window.close()}catch(e){}
@@ -603,7 +619,10 @@ function startEdit(){EDIT=true;setTimeout(music,0);layoutBefore=curLayout();$('s
   if(!$('cam').srcObject){$('demo').style.display='block';$('cam').style.display='none'}
   $('hud').classList.add('editing');$('editbar').style.display='flex';select($('fire'))}
 function endEdit(){EDIT=false;$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex';music()}
-$('menuBtn').onclick=()=>{audio();click(700);toMenu()};
+$('menuBtn').onclick=()=>{if(EDIT)return;audio();click(700);clearInterval(holdT);holdT=null;$('fire').classList.remove('hold');setVol();$('pause').classList.add('on')};
+$('pResume').onclick=()=>{click(800);$('pause').classList.remove('on')};
+$('pSettings').onclick=()=>{click(700);uiSettings();$('settings').classList.add('on')};
+$('pMenu').onclick=()=>{click(700);$('pause').classList.remove('on');toMenu()};
 $('layoutBtn').onclick=()=>{audio();click(700);startEdit()};
 $('edSave').onclick=()=>{try{localStorage.setItem('hudLayout',JSON.stringify(curLayout()))}catch(e){}endEdit();toast('DISPOSITION ENREGISTRÉE')};
 $('edCancel').onclick=()=>{applyLayout(layoutBefore);endEdit()};
