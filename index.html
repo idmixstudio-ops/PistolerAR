@@ -49,13 +49,22 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #reload:active{transform:scale(.92)}
 #reload.busy{animation:pulse .5s ease-in-out infinite alternate}
 #hud.editing .drag{pointer-events:auto!important;outline:2px dashed #ffd54a;outline-offset:3px;cursor:move;touch-action:none}
+#hud.editing .drag{transform-origin:0 0}
+#hud.editing .drag.sel{outline-color:#7CFC00}
 #hud.editing .drag.grab{outline-color:#7CFC00;filter:brightness(1.15) drop-shadow(0 0 14px #ffd54a99)}
 #editbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:30;
   background:#23261ef2;border:2px solid #6b6f55;border-radius:10px;padding:6px 8px;box-shadow:0 8px 20px #000a}
-#editbar span{color:#d6c9a2;font:700 11px/1.2 sans-serif;max-width:150px}
+#szLbl{color:#efe6c9;font:900 11px/1 'Arial Black',sans-serif;display:flex;align-items:center;gap:6px}
+#sz{width:120px;accent-color:#8fb35a}
+#editbar span{color:#d6c9a2;font:700 11px/1.2 sans-serif;white-space:nowrap}
 .mbtn{background:linear-gradient(#4a5038,#33382a);border:2px solid #737a5a;border-radius:6px;color:#efe6c9;font:900 12px/1 'Arial Black',Impact,sans-serif;letter-spacing:1px;padding:9px 12px;box-shadow:inset 0 1px 0 #ffffff26,0 3px 6px #0008}
 .mbtn:active{transform:scale(.95);filter:brightness(1.2)}
 .mbtn.go{background:linear-gradient(#5d7a3a,#3f5a26);border-color:#8fb35a}
+#sensRow{position:absolute;left:49%;top:65.2%;width:33.2%;height:8%;background:#2a2c25;border-radius:4px;display:flex;align-items:center;padding:0 2%}
+#sens{width:100%;-webkit-appearance:none;appearance:none;height:8px;border-radius:5px;background:linear-gradient(#1b1c18,#3a3d33);border:1px solid #6b6f55;outline:none}
+#sens::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:30px;border-radius:3px;background:linear-gradient(90deg,#9a9a84,#e4e0cc 50%,#8b8b76);border:1px solid #2b2c24;box-shadow:0 2px 4px #000a}
+#sens::-moz-range-thumb{width:16px;height:30px;border-radius:3px;background:#d8d4bf;border:1px solid #2b2c24}
+#sensVal{position:absolute;left:83.4%;top:67%;width:6.9%;height:4.6%;background:#26281f;display:flex;align-items:center;justify-content:center;color:#efe6c9;font:900 clamp(9px,1.4vw,14px)/1 'Arial Black',sans-serif}
 #layoutBtn{position:absolute;left:6%;bottom:6%;font-size:clamp(8px,1.15vw,11px);padding:7px 9px}
 @keyframes pulse{to{filter:drop-shadow(0 0 14px #e8d9a6cc) brightness(1.25)}}
 #top{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px;pointer-events:auto}
@@ -111,17 +120,18 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <p id="warn">Jeu entre amis, dans un lieu privé. Ne vise jamais des inconnus. · AK-74 : « FPS AK-74m animations » par Cransh (sketchfab.com/ccransh), CC BY 4.0</p>
   <p id="err"></p>
   <button id="go" hidden></button><button id="demoBtn" hidden></button>
-  <div id="settings" class="ovl"><div class="pnl"><img src="ui/menu_settings.webp" alt="Paramètres"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><button class="hs" data-a="close" style="left:86%;top:5%;width:9%;height:10%" aria-label="close"></button></div></div>
+  <div id="settings" class="ovl"><div class="pnl"><img src="ui/menu_settings.webp" alt="Paramètres"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><button class="hs" data-a="close" style="left:86%;top:5%;width:9%;height:10%" aria-label="close"></button><div id="sensRow"><input type="range" id="sens" min="5" max="100" step="1" aria-label="Sensibilité visée"></div><div id="sensVal">65%</div><button class="hs" data-a="apply" style="left:70%;top:84%;width:21%;height:9%" aria-label="appliquer"></button></div></div>
   <div id="mtoast"></div>
 </div>
-<div id="editbar"><span>Glisse les boutons avec le doigt</span><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
+<div id="editbar"><span>✥ Glisse et règle</span><label id="szLbl">TAILLE <input type="range" id="sz" min="50" max="170" step="1"> <b id="szVal">100%</b></label><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
 </div>
 <div id="rotate"><div style="font-size:60px">📱↻</div><p>Tourne ton téléphone en mode paysage pour jouer.</p></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-let EDIT=false;let MAG=12,RATE=180,AUTO=false;let mag=MAG,reserve=Infinity,reloading=false,lastShot=0,holdT=null;
+let EDIT=false;let SENS=65;try{const v=+localStorage.getItem('sens');if(v>=5&&v<=100)SENS=v}catch(e){}
+let MAG=12,RATE=180,AUTO=false;let mag=MAG,reserve=Infinity,reloading=false,lastShot=0,holdT=null;
 const $=id=>document.getElementById(id);
 const magEl=$('mag');for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));
 function render(){
@@ -256,6 +266,13 @@ const G3D=(()=>{
     if(cur&&cur!==a)cur.fadeOut(.08);
     const idle=acts[W.idle];if(idle&&idle.isRunning())idle.fadeOut(.08);
     a.reset().setEffectiveWeight(1).fadeIn(.04).play();cur=a}
+  const seenMat=new Set();
+  function contrast(m){if(!m||seenMat.has(m))return;seenMat.add(m);
+    if(m.normalScale)m.normalScale.multiplyScalar(1.6);       // relief plus marqué (gants, métal)
+    m.envMapIntensity=1.25;
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.28)) * 1.32;')}; // noirs plus profonds, clairs conservés
+    m.needsUpdate=true}
   function useGLB(g,key){
       W=WEAPONS[key];
       while(vmRoot.children.length)vmRoot.remove(vmRoot.children[0]);
@@ -263,7 +280,7 @@ const G3D=(()=>{
       const gunMeshes=[];const holder=new THREE.Group();holder.matrixAutoUpdate=false;
       const eye=new THREE.PerspectiveCamera();eye.position.set(...W.eye);eye.lookAt(...W.look);eye.updateMatrixWorld(true);
       holder.matrix.copy(eye.matrixWorld).invert();holder.add(g.scene);vmRoot.add(holder);
-      g.scene.traverse(o=>{if(o.isMesh)o.frustumCulled=false;
+      g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;contrast(o.material)}
         if(W.muzzle&&W.muzzle.test(o.name))barrelB=o;if(W.eject&&W.eject.test(o.name))slideB=o;
         if(W.gunMat&&o.isSkinnedMesh&&o.material&&o.material.name===W.gunMat)gunMeshes.push(o)});
       mixer=new THREE.AnimationMixer(g.scene);
@@ -336,7 +353,7 @@ const G3D=(()=>{
     const dt=Math.min((now-last)/1000,.05);last=now;const t=now/1000;
     kickV+=(-kick*260-kickV*18)*dt;kick+=kickV*dt;
     if(dragging){yawR*=.85;pitR*=.85}
-    swY+=(clamp(yawR*.004,.45)-swY)*Math.min(1,dt*6);swP+=(clamp(pitR*.003,.25)-swP)*Math.min(1,dt*6);
+    {const g=SENS/65,k=Math.min(1,dt*(2+5*g));swY+=(clamp(yawR*.004*g,.45)-swY)*k;swP+=(clamp(pitR*.003*g,.25)-swP)*k}
     slideZ=Math.max(0,slideZ-dt*.45);slide.position.z=slideZ;
     trigK=Math.max(0,trigK-dt*.12);trig.position.z=-.1+trigK;
     let oy=0,rz=0,rx=0,magY=0;
@@ -414,7 +431,7 @@ $('go').onclick=async()=>{
   askMotion();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent="Caméra indisponible ici. Utilise le mode démo ou ouvre le jeu sur sa propre adresse https.";return}
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,min:24}},audio:false});
     $('cam').srcObject=s;await $('cam').play();begin();
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
     if(caps.torch){let on=false;const b=$('torch');b.style.display='inline-block';
@@ -447,6 +464,7 @@ document.querySelectorAll('.hs').forEach(b=>b.addEventListener('click',()=>{
     case 'multi':toast('MULTIJOUEUR : BIENTÔT DISPONIBLE');break;
     case 'settings':$('settings').classList.add('on');break;
     case 'close':$('settings').classList.remove('on');break;
+    case 'apply':$('settings').classList.remove('on');toast('PARAMÈTRES APPLIQUÉS');break;
     case 'inv':toast('ARME ÉQUIPÉE : AK-74');break;
     case 'quit':quitGame();break;
   }}));
@@ -454,23 +472,29 @@ document.querySelectorAll('.hs').forEach(b=>b.addEventListener('click',()=>{
 const DRAG=['hpbar','ammobar','fire','reload','top'];let layoutBefore=null;
 function loadLayout(){try{return JSON.parse(localStorage.getItem('hudLayout')||'null')}catch(e){return null}}
 function applyLayout(L){DRAG.forEach(id=>{const e=$(id);
-  if(L&&L[id]){e.style.left=L[id][0]+'%';e.style.top=L[id][1]+'%';e.style.right='auto';e.style.bottom='auto'}
-  else{e.style.left=e.style.top=e.style.right=e.style.bottom=''}})}
-function curLayout(){const L={};DRAG.forEach(id=>{const r=$(id).getBoundingClientRect();L[id]=[+(r.left/innerWidth*100).toFixed(2),+(r.top/innerHeight*100).toFixed(2)]});return L}
+  if(L&&L[id]){e.style.left=L[id][0]+'%';e.style.top=L[id][1]+'%';e.style.right='auto';e.style.bottom='auto';e.style.scale=L[id][2]||1}
+  else{e.style.left=e.style.top=e.style.right=e.style.bottom='';e.style.scale=''}})}
+function curLayout(){const L={};DRAG.forEach(id=>{const r=$(id).getBoundingClientRect();L[id]=[+(r.left/innerWidth*100).toFixed(2),+(r.top/innerHeight*100).toFixed(2),+(parseFloat($(id).style.scale)||1).toFixed(2)]});return L}
 applyLayout(loadLayout());
 DRAG.forEach(id=>{const el=$(id);let ox=0,oy=0;
   el.addEventListener('pointerdown',e=>{if(!EDIT)return;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    const r=el.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;el.classList.add('grab')},true);
+    const r=el.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;el.classList.add('grab');select(el)},true);
   el.addEventListener('pointermove',e=>{if(!EDIT||!el.classList.contains('grab'))return;const r=el.getBoundingClientRect();
     const x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-ox)),y=Math.max(0,Math.min(innerHeight-r.height,e.clientY-oy));
     el.style.left=(x/innerWidth*100)+'%';el.style.top=(y/innerHeight*100)+'%';el.style.right='auto';el.style.bottom='auto'});
   for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,()=>el.classList.remove('grab'));
 });
+let SEL=null;function select(el){DRAG.forEach(id=>$(id).classList.remove('sel'));SEL=el;el.classList.add('sel');
+  const v=Math.round((parseFloat(el.style.scale)||1)*100);$('sz').value=v;$('szVal').textContent=v+'%'}
+$('sz').addEventListener('input',()=>{if(!SEL)return;const v=+$('sz').value;SEL.style.scale=v/100;$('szVal').textContent=v+'%';
+  const r=SEL.getBoundingClientRect();if(r.right>innerWidth||r.bottom>innerHeight){SEL.style.left=(Math.max(0,innerWidth-r.width)/innerWidth*100)+'%';SEL.style.top=(Math.max(0,Math.min(r.top,innerHeight-r.height))/innerHeight*100)+'%';SEL.style.right=SEL.style.bottom='auto'}});
 function startEdit(){EDIT=true;layoutBefore=curLayout();$('settings').classList.remove('on');$('start').style.display='none';
   if(!$('cam').srcObject){$('demo').style.display='block';$('cam').style.display='none'}
-  $('hud').classList.add('editing');$('editbar').style.display='flex'}
+  $('hud').classList.add('editing');$('editbar').style.display='flex';select($('fire'))}
 function endEdit(){EDIT=false;$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex'}
 $('menuBtn').onclick=()=>{audio();click(700);toMenu()};
+$('sens').value=SENS;$('sensVal').textContent=SENS+'%';
+$('sens').addEventListener('input',()=>{SENS=+$('sens').value;$('sensVal').textContent=SENS+'%';try{localStorage.setItem('sens',SENS)}catch(e){}});
 $('layoutBtn').onclick=()=>{audio();click(700);startEdit()};
 $('edSave').onclick=()=>{try{localStorage.setItem('hudLayout',JSON.stringify(curLayout()))}catch(e){}endEdit();toast('DISPOSITION ENREGISTRÉE')};
 $('edCancel').onclick=()=>{applyLayout(layoutBefore);endEdit()};
