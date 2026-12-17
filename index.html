@@ -5,6 +5,7 @@
 <title>Pistolet AR 3D</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0e0b">
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="ui/icon-192.png">
 <meta name="claude:search" content="Prototype de jeu de tir en réalité augmentée pour téléphone, en mode paysage. La caméra affiche le décor réel, avec un pistolet à l'écran, un viseur, un bouton de tir, une barre de munitions et un bouton de rechargement. Ressemble à un laser tag ou à un FPS en caméra.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -537,8 +538,9 @@ $('go').onclick=async()=>{
   askMotion();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent="Caméra indisponible ici. Utilise le mode démo ou ouvre le jeu sur sa propre adresse https.";return}
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,min:24}},audio:false});
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});
     $('cam').srcObject=s;await $('cam').play();begin();
+    setTimeout(()=>{const v=$('cam');if(v.srcObject&&(!v.videoWidth||v.readyState<2))toast('CAMÉRA NOIRE : VÉRIFIE L\'AUTORISATION DE LA CAMÉRA')},2500);
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
     window.TORCH={tr,ok:!!caps.torch,on:false};
   }catch(e){
