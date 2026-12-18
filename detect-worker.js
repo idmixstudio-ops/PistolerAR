@@ -55,7 +55,7 @@ function sigOf(bmp, b) {
 
 onmessage = e => {
   const { bmp, cx, cy, id, wantSig, t0 } = e.data;
-  let boxes = [], onBody = false, sig = null, found = false;
+  let boxes = [], onBody = false, sig = null, found = false, hits = [];
   try {
     if (ready) {
       const W = bmp.width, H = bmp.height;
@@ -66,6 +66,10 @@ onmessage = e => {
       if (id === 'sig') {                      // photo de tenue : la plus grande personne de l'image
         const big = boxes.slice().sort((a, b) => b[2] * b[3] - a[2] * a[3])[0];
         if (big) { found = true; sig = sigOf(bmp, big); }
+      } else if (id === 'nade') {              // grenade : les personnes près du point d'explosion (pieds)
+        hits = boxes.map(b => { const bcx = b[0] + b[2] / 2, foot = b[1] + b[3], dx = Math.abs(cx - bcx) / b[2];
+          if (cy < b[1] + b[3] * 0.3 || cy > foot + b[3] * 0.35 || dx > 1.3) return null;
+          return { dmg: dx < 0.5 ? 60 : Math.round(60 - (dx - 0.5) / 0.8 * 40), sig: wantSig ? sigOf(bmp, b) : null }; }).filter(Boolean);
       } else {                                 // tir : la personne sous le viseur
         const hit = boxes.filter(b => onBodyOf(b, cx, cy)).sort((a, b) => b[2] * b[3] - a[2] * a[3])[0];
         onBody = !!hit;
@@ -74,5 +78,5 @@ onmessage = e => {
     }
   } catch (err) { postMessage({ error: String(err && err.message || err) }); }
   try { bmp.close(); } catch (_) {}
-  postMessage({ id, ready, boxes, onBody, sig, found, t0, mp: !!wantSig });
+  postMessage({ id, ready, boxes, onBody, sig, found, hits, t0, mp: !!wantSig });
 };
