@@ -32,13 +32,13 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* ===== HUD style militaire (images ui/) ===== */
 .bar{position:absolute;pointer-events:none}
 .bar>img{display:block;width:100%;height:auto}
-#hpbar{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:min(calc(var(--W)*0.36),330px)}
+#hpbar{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:min(calc(var(--W)*0.36),max(330px,calc(var(--H)*0.58)))}
 #hpin{position:absolute;left:18%;top:29%;width:77.3%;height:44.9%;border-radius:3px;overflow:hidden}
 #hpf{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .3s;
   background:linear-gradient(#ff6b5e 0,#d32f2f 30%,#9b1414 75%,#6d0c0c 100%);box-shadow:inset 0 2px 0 #ffffff40}
 #hpin:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.6%,#ff8a8040 9.6% 10%)}
 #hpt{position:absolute;right:4%;top:50%;transform:translateY(-50%);z-index:1;font:900 clamp(10px,calc(var(--W)*0.019),17px)/1 Impact,'Arial Black',sans-serif;color:#f1e6c8;letter-spacing:.5px;text-shadow:0 1px 2px #000}
-#ammobar{left:calc(10px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:min(calc(var(--W)*0.36),330px)}
+#ammobar{left:calc(10px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:min(calc(var(--W)*0.36),max(330px,calc(var(--H)*0.58)))}
 #mag{position:absolute;left:28%;top:27%;width:42.8%;height:30%;display:flex;gap:1px;align-items:stretch}
 #mag i{flex:1;min-width:1px;border-radius:45% 45% 1px 1px/30% 30% 1px 1px;background:linear-gradient(90deg,#bdb49a,#f1ead4 45%,#a89f86)}
 #mag i.off{background:none;box-shadow:inset 0 0 0 1px #d8cfb366}
@@ -48,11 +48,11 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #count{font:900 clamp(13px,calc(var(--W)*0.026),24px)/1 Impact,'Arial Black',sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap}
 #count small{color:#d6b86a;font-size:.8em}
 #num span{font:800 clamp(6px,calc(var(--W)*0.01),10px)/1 'Arial Black',sans-serif;letter-spacing:1px;color:#d6c9a2}
-.ibtn{--f:clamp(110px,calc(var(--W)*0.17),150px);touch-action:none;-webkit-touch-callout:none;position:absolute;pointer-events:auto;border:0;padding:0;border-radius:50%;background:center/contain no-repeat;transition:transform .07s,filter .1s}
+.ibtn{--f:clamp(110px,calc(var(--W)*0.17),max(150px,calc(var(--H)*0.24)));touch-action:none;-webkit-touch-callout:none;position:absolute;pointer-events:auto;border:0;padding:0;border-radius:50%;background:center/contain no-repeat;transition:transform .07s,filter .1s}
 #fire{right:calc(calc(var(--W)*0.03) + env(safe-area-inset-right));top:calc(50% - var(--f)/2);width:var(--f);height:var(--f);background-image:url(ui/btn_tir.webp)}
 #fire:active,#fire.hold{transform:scale(.92);filter:brightness(1.18)}
-#reload{right:calc(calc(var(--W)*0.03) + var(--f)*.62 + env(safe-area-inset-right));top:calc(50% + var(--f)/2 - 12px);width:clamp(86px,calc(var(--W)*0.13),116px);height:clamp(86px,calc(var(--W)*0.13),116px);background-image:url(ui/btn_recharge.webp)}
-#swapBtn{right:calc(3vw + var(--f)*1.2 + env(safe-area-inset-right));top:calc(50% - var(--f)*.62);width:clamp(76px,11vw,100px);height:clamp(76px,11vw,100px);background-image:url(ui/btn_uzi.webp)}
+#reload{right:calc(calc(var(--W)*0.03) + var(--f)*.62 + env(safe-area-inset-right));top:calc(50% + var(--f)/2 - 12px);width:clamp(86px,calc(var(--W)*0.13),max(116px,calc(var(--H)*0.18)));height:clamp(86px,calc(var(--W)*0.13),max(116px,calc(var(--H)*0.18)));background-image:url(ui/btn_recharge.webp)}
+#swapBtn{right:calc(3vw + var(--f)*1.2 + env(safe-area-inset-right));top:calc(50% - var(--f)*.62);width:clamp(76px,calc(var(--W)*0.11),max(100px,calc(var(--H)*0.15)));height:clamp(76px,calc(var(--W)*0.11),max(100px,calc(var(--H)*0.15)));background-image:url(ui/btn_uzi.webp)}
 #swapBtn:active{transform:scale(.92)}
 #swapBtn b{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);white-space:nowrap;font:900 10px/1 'Arial Black',sans-serif;color:#efe6c9;background:#23261ecc;padding:3px 6px;border-radius:3px;pointer-events:none}
 #reload:active{transform:scale(.92)}
@@ -61,10 +61,11 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #hud.editing .drag.sel{outline-color:#7CFC00}
 #hud.editing .drag:active,#hud.editing .drag.hold,#hud.editing #top button:active{transform:none!important}
 #hud.editing .drag.grab{outline-color:#7CFC00;filter:brightness(1.15)}
-#editbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:30;
+#editbar{position:fixed;top:50%;left:calc(2% + env(safe-area-inset-left));transform:translateY(-50%);display:none;flex-direction:column;gap:7px;align-items:stretch;z-index:30;color:#efe6c9;font:900 11px/1 'Arial Black',sans-serif;text-align:center;
   background:#23261ef2;border:2px solid #6b6f55;border-radius:10px;padding:6px 8px}
 #szLbl{color:#efe6c9;font:900 11px/1 'Arial Black',sans-serif;display:flex;align-items:center;gap:6px}
-#sz{width:120px;accent-color:#8fb35a}
+#sz{width:110px;accent-color:#8fb35a}
+#editbar .mbtn{padding:7px 10px}
 #editbar span{color:#d6c9a2;font:700 11px/1.2 sans-serif;white-space:nowrap}
 .mbtn{background:linear-gradient(#4a5038,#33382a);border:2px solid #737a5a;border-radius:6px;color:#efe6c9;font:900 12px/1 'Arial Black',Impact,sans-serif;letter-spacing:1px;padding:9px 12px;box-shadow:inset 0 1px 0 #ffffff26}
 .mbtn:active{transform:scale(.95);filter:brightness(1.2)}
@@ -230,7 +231,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 <body>
 <div id="game" style="visibility:hidden">
   <video id="cam" playsinline muted autoplay></video>
-  <div id="demo"><div class="wall"></div><div class="tree"></div><div class="txt">Mode démo (sans caméra)</div></div>
+  <div id="demo"><div class="wall"></div><div class="tree"></div></div>
   <div id="hud">
     <div id="hurt"></div>
     <div id="mpOver" hidden><b id="mpOverT"></b><span id="mpOverS"></span><button class="mbtn go" id="mpBack">RETOUR AU SALON</button></div>
@@ -974,7 +975,6 @@ $('splash').addEventListener('pointerup',e=>{if(e.target.closest('#installBtn'))
 let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('installBtn').hidden=false});
 $('installBtn').addEventListener('click',async e=>{e.stopPropagation();if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(_){}instEvt=null;$('installBtn').hidden=true});
 addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
-if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)setTimeout(leaveSplash,1800);
 
 // ===== disposition des boutons (déplaçables, gardée dans le téléphone) =====
 const DRAG=['hpbar','ammobar','fire','reload','top','swapBtn'];let layoutBefore=null;
