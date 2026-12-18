@@ -823,7 +823,9 @@ $('torch').onclick=async()=>{if(EDIT)return;audio();click(800);const T=window.TO
   T.on=!T.on;try{await T.tr.applyConstraints({advanced:[{torch:T.on}]});b.classList.toggle('on',T.on);G3D.torch&&G3D.torch(T.on)}catch(e){T.on=false;b.classList.remove('on');toast('LAMPE INDISPONIBLE')}};
 function stopCam(){G3D.torch&&G3D.torch(false);const v=$('cam');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}window.TORCH=null;$('torch').classList.remove('on')}
 function toMenu(){if(EDIT)return;$('game').style.visibility='hidden';clearInterval(holdT);holdT=null;stopCam();$('start').style.display='flex';$('cam').style.display='';$('demo').style.display='none';music()}
-function quitGame(){stopCam();try{$('bgm').pause()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+function quitGame(){stopCam();try{$('bgm').pause()}catch(e){}
+  if(window.ReelNative&&ReelNative.quit){ReelNative.quit();return}            // application Android : fermeture réelle
+  try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
   try{window.close()}catch(e){}
   setTimeout(()=>{if(history.length>1)history.back();else location.replace('about:blank')},250)}
 // analyse de la lumière de la caméra (lampe, fenêtre, ambiance)
