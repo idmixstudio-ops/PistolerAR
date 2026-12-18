@@ -52,6 +52,9 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #fire{right:calc(calc(var(--W)*0.03) + env(safe-area-inset-right));top:calc(50% - var(--f)/2);width:var(--f);height:var(--f);background-image:url(ui/btn_tir.webp)}
 #fire:active,#fire.hold{transform:scale(.92);filter:brightness(1.18)}
 #reload{right:calc(calc(var(--W)*0.03) + var(--f)*.62 + env(safe-area-inset-right));top:calc(50% + var(--f)/2 - 12px);width:clamp(86px,calc(var(--W)*0.13),116px);height:clamp(86px,calc(var(--W)*0.13),116px);background-image:url(ui/btn_recharge.webp)}
+#swapBtn{right:calc(3vw + var(--f)*1.2 + env(safe-area-inset-right));top:calc(50% - var(--f)*.62);width:clamp(70px,10vw,92px);height:clamp(70px,10vw,92px);background-image:url(ui/btn_arme.webp)}
+#swapBtn:active{transform:scale(.92)}
+#swapBtn b{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);white-space:nowrap;font:900 10px/1 'Arial Black',sans-serif;color:#efe6c9;background:#23261ecc;padding:3px 6px;border-radius:3px;pointer-events:none}
 #reload:active{transform:scale(.92)}
 #reload.busy{animation:pulse .5s ease-in-out infinite alternate}
 #hud.editing .drag{pointer-events:auto!important;outline:2px dashed #ffd54a;outline-offset:3px;cursor:move;touch-action:none}
@@ -239,6 +242,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="ammobar" class="bar drag"><img src="ui/bar_ammo.webp" alt=""><div id="mag"></div><div id="ammop"><i></i></div><div id="num"><b id="count">30 / ∞</b><span>❚❚ AMMO</span></div></div>
     <div id="top" class="drag"><button id="torch" aria-label="Lampe torche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v4l-2 4v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10L7 6z"/><path d="M7 6h10"/><path d="M12 13v3"/></svg><span>LAMPE</span></button><button id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>MENU</span></button></div>
     <button id="reload" class="ibtn drag" aria-label="Recharger"></button>
+    <button id="swapBtn" class="ibtn drag" aria-label="Changer d'arme"></button>
     <button id="fire" class="ibtn drag" aria-label="Tirer"></button>
   </div>
 </div>
@@ -278,7 +282,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <div class="srow">Images / seconde<span class="seg" id="sFps"><button data-v="30">30</button><button data-v="60">60</button><button data-v="120">120</button></span></div>
     </div>
     <div id="setBar"><button id="layoutBtn" class="mbtn">✥ DISPOSITION DES BOUTONS</button><span><button id="setReset">RÉINITIALISER</button> <button class="mbtn go" id="setApply">APPLIQUER</button></span></div>
-    <div id="credits">AK-74 : « FPS AK-74m animations » par Cransh (sketchfab.com/ccransh), licence CC BY 4.0</div>
+    <div id="credits">Armes et bras animés : « fps AK / smg / sawnoff / pistol animated » par DJMaesen (sketchfab.com/bumstrum), licence CC BY 4.0</div>
   </div></div>
 </div>
 <div id="pause" class="ovl"><div id="pstage" class="stage">
@@ -482,10 +486,20 @@ const G3D=(()=>{try{
   const fl=new THREE.PointLight(0xff8a2a,0,2);scene.add(fl);
 
   // ====== modèles GLB (bras + arme animés) ======
+  // 4 armes de DJMaesen (mêmes bras pour toutes), animations découpées dans une seule séquence (images à 30/s)
   const WEAPONS={
-    ak:{name:'AK-74',url:'models/ak74.glb',eye:[.06,.47,-.3],look:[.06,.40,1.5],S:1,mag:50,reserve:Infinity,rate:100,auto:true,fx:.85,
-        idle:'Rig|AK_Idle',fire:'Rig|AK_Shot',reload:'Rig|AK_Reload',draw:'Rig|AK_Draw',gunMat:'ak74m'}
+    ak:{name:'AKM',url:'models/ak.glb',hold:[.10,-.30,-.27],mag:50,rate:100,auto:true,fx:.9,pellets:1,snd:[.85,1],
+        F:{fire:[0,7],reload:[8,97],take:[164,198],hide:[153,163],idle:[199,221]}},
+    uzi:{name:'UZI',url:'models/uzi.glb',hold:[.10,-.30,-.55],mag:32,rate:70,auto:true,fx:.7,pellets:1,snd:[.7,1.25],
+        F:{fire:[0,6],reload:[8,81],take:[141,176],hide:[130,140],idle:[186,215]}},
+    pompe:{name:'FUSIL À POMPE',url:'models/pompe.glb',hold:[.09,-.16,-.30],mag:2,rate:650,auto:false,fx:1.5,pellets:4,snd:[1,.72],
+        F:{fire:[0,13],reload:[106,193],take:[205,219],hide:[194,205],idle:[220,250]}},
+    pistolet:{name:'PISTOLET',url:'models/pistolet.glb',hold:[.09,-.26,-.18],mag:12,rate:170,auto:false,fx:.6,pellets:1,snd:[.65,1.4],
+        F:{fire:[225,234],reload:[65,130],take:[142,177],hide:[131,142],idle:[179,204]}}
   };
+  const ORDER=['ak','uzi','pompe','pistolet'];
+  const HOLD={s:.015,p:[.12,-.28,-.12],ry:Math.PI};   // même cadrage pour toutes les armes
+  let tipLocal=null,curKey=null,switching=false;const glbCache={};
   let mixer=null,acts={},barrelB=null,slideB=null,S=1,cur=null,W=null,tipMesh=null,tipIdx=-1;
   const vmRoot=new THREE.Group();scene.add(vmRoot);
   const API={fire(){},reload(){},reloadMs:1100};
@@ -504,22 +518,22 @@ const G3D=(()=>{try{
       W=WEAPONS[key];
       while(vmRoot.children.length)vmRoot.remove(vmRoot.children[0]);
       if(mixer)mixer.stopAllAction();acts={};cur=null;barrelB=slideB=tipMesh=null;
-      const gunMeshes=[];const holder=new THREE.Group();holder.matrixAutoUpdate=false;
-      const eye=new THREE.PerspectiveCamera();eye.position.set(...W.eye);eye.lookAt(...W.look);eye.updateMatrixWorld(true);
-      holder.matrix.copy(eye.matrixWorld).invert();holder.add(g.scene);vmRoot.add(holder);
-      g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;contrast(o.material)}
-        if(W.muzzle&&W.muzzle.test(o.name))barrelB=o;if(W.eject&&W.eject.test(o.name))slideB=o;
-        if(W.gunMat&&o.isSkinnedMesh&&o.material&&o.material.name===W.gunMat)gunMeshes.push(o)});
+      curKey=key;W.idle='idle';W.fire='fire';W.reload='reload';W.draw='take';
+      const gunMeshes=[];const holder=new THREE.Group();holder.scale.setScalar(HOLD.s);holder.position.set(...(W.hold||HOLD.p));holder.rotation.y=HOLD.ry;
+      holder.add(g.scene);vmRoot.add(holder);
+      g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;contrast(o.material);if(!o.isSkinnedMesh)gunMeshes.push(o)}});
       mixer=new THREE.AnimationMixer(g.scene);
-      g.animations.forEach(a=>acts[a.name]=mixer.clipAction(a));
-      [W.fire,W.reload,W.draw].forEach(n=>{const a=acts[n];if(a){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}});
+      const base=g.animations[0];
+      for(const k in W.F){const a=mixer.clipAction(THREE.AnimationUtils.subclip(base,k,W.F[k][0],W.F[k][1],30));acts[k]=a;
+        if(k!=='idle'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}}
       mixer.addEventListener('finished',e=>{if(e.action!==cur)return;cur.fadeOut(.15);cur=null;acts[W.idle].reset().fadeIn(.15).play()});
       if(acts[W.reload])API.reloadMs=acts[W.reload].getClip().duration*1000;
       S=W.S;gun.visible=false;
       acts[W.idle].play();mixer.update(0.01);vmRoot.updateMatrixWorld(true);
       // bout du canon : sommet de l'arme le plus éloigné vers l'avant
-      {let best=-1e9;const t=new THREE.Vector3();for(const m of gunMeshes){m.skeleton.update();const pos=m.geometry.attributes.position;
-        for(let i=0;i<pos.count;i+=2){m.boneTransform(i,t);m.localToWorld(t);if(-t.z>best){best=-t.z;tipIdx=i;tipMesh=m}}}}
+      {let best=-1e9;const t=new THREE.Vector3();tipLocal=null;
+        for(const m of gunMeshes){const pos=m.geometry.attributes.position;
+          for(let i=0;i<pos.count;i+=2){t.fromBufferAttribute(pos,i);m.localToWorld(t);if(-t.z>best){best=-t.z;tipMesh=m;tipLocal=new THREE.Vector3().fromBufferAttribute(pos,i)}}}}
       if(acts[W.draw])playOnce(W.draw);
       if(window.onWeapon)window.onWeapon(W);
   }
@@ -536,21 +550,30 @@ const G3D=(()=>{try{
     LT.sx=cx*2.2;LT.sy=.4-cy*1.8;LT.sz=-.6;
     const m=Math.max(r,g,b,.01);LT.col.setRGB(r/m,g/m,b/m).lerp(W1,.25)};
   API.torch=on=>{LT.torch=on?1:0};
+
   API.lightReset=()=>{Object.assign(LT,{...LDEF,col:LDEF.col.clone()})};
+  async function loadW(key){if(glbCache[key])return glbCache[key];const r=await fetch(WEAPONS[key].url);if(!r.ok)throw new Error('arme');
+    const buf=await r.arrayBuffer();const g=await new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej));glbCache[key]=g;return g}
+  API.weapons=ORDER.map(k=>({key:k,name:WEAPONS[k].name}));
+  API.current=()=>curKey;
+  API.switchTo=async key=>{if(switching||key===curKey||!WEAPONS[key])return;switching=true;
+    try{const p=loadW(key);if(acts.hide){playOnce('hide');await new Promise(r=>setTimeout(r,acts.hide.getClip().duration*1000))}
+      const g=await p;useGLB(g,key)}catch(e){window.__err&&__err('Arme : '+(e.message||e))}switching=false};
   API.ready=(async()=>{
     if(!THREE.GLTFLoader)return false;
-    try{const r=await fetch(WEAPONS.ak.url);if(r.ok){await parse(await r.arrayBuffer(),'ak');return true}}catch(e){}
+    let k='ak';try{const s=localStorage.getItem('weapon');if(WEAPONS[s])k=s}catch(e){}
+    try{useGLB(await loadW(k),k);setTimeout(()=>ORDER.forEach(x=>loadW(x).catch(()=>{})),6000);return true}catch(e){}
     return false;
   })();
   const _v=new THREE.Vector3();
   API._dbg=()=>{const v=new THREE.Vector3();muzzle(v);return{m:v.toArray(),tipIdx,tip:!!tipMesh,flash:flash.visible,fp:flash.position.toArray()}};
   function muzzle(v){
     if(barrelB){barrelB.getWorldPosition(v);v.z-=.05;return v}
-    if(tipMesh&&tipIdx>=0){tipMesh.boneTransform(tipIdx,v);tipMesh.localToWorld(v);v.z-=.28;v.y+=.01;return v}
+    if(tipMesh&&tipLocal){v.copy(tipLocal);tipMesh.localToWorld(v);v.z-=.06;return v}
     return gun.localToWorld(v.set(0,.033,-.305))}
   function ejectPos(v){
     if(slideB){slideB.getWorldPosition(v);v.x+=.02;return v}
-    if(tipMesh&&tipIdx>=0){muzzle(v);v.z+=.55;v.x+=.03;v.y+=.04;return v}
+    if(tipMesh&&tipLocal){muzzle(v);v.z+=.45;v.x+=.03;v.y+=.04;return v}
     return gun.localToWorld(v.set(.02,.05,-.08))}
 
   // fumée
@@ -606,7 +629,9 @@ const G3D=(()=>{try{
       sun.intensity+=(LT.si-sun.intensity)*k;hemi.intensity+=(LT.hi-hemi.intensity)*k;sun.color.lerp(LT.col,k);hemi.color.lerp(LT.col,k);
       const e=envNow+(LT.env-envNow)*k;if(Math.abs(e-envNow)>.002){envNow=e;for(const m of MATS)m.envMapIntensity=e}
       torchL.intensity+=(LT.torch*3.2-torchL.intensity)*Math.min(1,dt*10)}
-    if(mixer){mixer.update(dt);vmRoot.position.set(Math.sin(t*1.3)*.004,Math.sin(t*1.7)*.005-kick*.05,kick*.3);vmRoot.rotation.set(-kick*1.5+swP,swY,swY*.4)}
+    if(mixer){mixer.update(dt);
+      const sw=1;
+      vmRoot.position.set(Math.sin(t*1.3)*.004,Math.sin(t*1.7)*.005-kick*.05,kick*.3);vmRoot.rotation.set(-kick*1.5+swP,swY,swY*.4)}
     if(flashT>0){flashT-=dt;muzzle(flash.position);fl.position.copy(flash.position);flash.scale.setScalar((.8+Math.random()*.6)*S*((W&&W.fx)||1.2));flash.rotation.z=Math.random()*6;flash.visible=true;fl.intensity=2.5}
     else{flash.visible=false;fl.intensity=0}
     for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.life-=dt;s.v.y-=3*S*dt;s.m.position.addScaledVector(s.v,dt);
@@ -618,7 +643,7 @@ const G3D=(()=>{try{
     R.render(scene,cam);
   }
   requestAnimationFrame(frame);
-  API.fire=()=>{if(mixer){kickV+=W.auto?.12:.25;playOnce(W.fire)}else{kickV+=.55;slideZ=.045;trigK=.008}flashT=.09;eject();puff()};
+  API.fire=()=>{if(mixer){kickV+=W.pellets>1?.45:W.auto?.12:.25;playOnce(W.fire)}else{kickV+=.55;slideZ=.045;trigK=.008}flashT=.09;eject();puff()};
   API.reload=()=>{if(mixer)playOnce(W.reload);else reloadT=0};
   return API;
 }catch(e){console.error('3D indisponible',e);window.__err&&__err('3D : '+(e&&e.message||e));return{fire(){},reload(){},reloadMs:1100,light(){},lightReset(){},setPR(){}}}})();
@@ -648,7 +673,7 @@ function shoot(){
   if(reloading||now-lastShot<RATE-5)return;
   if(mag<=0){play('empty',.9);return}
   lastShot=now;mag--;render();
-  play('shot',.85,.96+Math.random()*.08);burst++;
+  {const sn=(CW&&CW.snd)||[.85,1];play('shot',sn[0],sn[1]*(.96+Math.random()*.08));if(CW&&CW.pellets>1)play('tail',.5,.8);}burst++;
   if(navigator.vibrate)navigator.vibrate(30);
   G3D.fire();registerShot();
 }
@@ -668,14 +693,22 @@ let burst=0;
 function stopFire(e){if(e&&firePid!==null&&e.pointerId!==firePid)return;if(burst>0){play('tail',burst>2?.6:.3);burst=0}firePid=null;clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')}
 // le tir continue tant que CE doigt reste posé, même s'il glisse hors du bouton
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,stopFire,true);
-window.onWeapon=w=>{MAG=w.mag;mag=MAG;reserve=w.reserve;RATE=w.rate;AUTO=w.auto&&SET.auto;window._wAuto=w.auto;reloading=false;$('reload').classList.remove('busy');
+let CW=null,CWk=null,AMMO={};
+window.onWeapon=w=>{if(CWk)AMMO[CWk]=mag;CW=w;CWk=G3D.current?G3D.current():null;
+  MAG=w.mag;mag=(CWk&&AMMO[CWk]!=null)?AMMO[CWk]:MAG;reserve=Infinity;RATE=w.rate;
+  const sb=$('swapBtn');if(sb){let l=sb.querySelector('b');if(!l){l=document.createElement('b');sb.appendChild(l)}l.textContent=w.name}
+  if($('game').style.visibility!=='hidden')toast(w.name);AUTO=w.auto&&SET.auto;window._wAuto=w.auto;reloading=false;$('reload').classList.remove('busy');
   magEl.innerHTML='';for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));render()};
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
+// ===== changer d'arme =====
+$('swapBtn').addEventListener('pointerdown',async e=>{e.preventDefault();if(EDIT||reloading)return;audio();click();
+  if(!G3D.weapons)return;const ks=G3D.weapons.map(x=>x.key),cur=G3D.current(),nx=ks[(ks.indexOf(cur)+1)%ks.length];
+  clearInterval(holdT);holdT=null;try{localStorage.setItem('weapon',nx)}catch(_){}await G3D.switchTo(nx)});
 addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload()});
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){$('game').style.visibility='visible';setHP(100);score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){$('game').style.visibility='visible';setHP(100);AMMO={};if(CW){mag=MAG;render()}score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -730,7 +763,7 @@ function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=3
 function vidMap(){const v=$('cam'),W=window.APPW||innerWidth,H=window.APPH||innerHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight);return{k,ox:(W-v.videoWidth*k)/2,oy:(H-v.videoHeight*k)/2}}
 async function registerShot(){const v=$('cam');
   if(!detW||!detReady||!v.srcObject||v.readyState<2||!v.videoWidth)return;
-  pendingShots++;if(shotBusy)return;shotBusy=true;
+  pendingShots+=(CW&&CW.pellets)||1;if(shotBusy)return;shotBusy=true;
   try{const m=vidMap(),W=window.APPW||innerWidth,H=window.APPH||innerHeight;
     const cx=((W/2-m.ox)/m.k)/v.videoWidth,cy=((H/2-m.oy)/m.k)/v.videoHeight;   // viseur en coordonnées caméra (0..1)
     const sw=480,sh=Math.round(480*v.videoHeight/v.videoWidth);
@@ -874,7 +907,7 @@ document.querySelectorAll('.mb[data-a]').forEach(b=>b.addEventListener('click',(
     case 'multi':openLobby();break;
     case 'settings':uiSettings();$('settings').classList.remove('ingame');$('settings').classList.add('on');break;
     case 'close':$('settings').classList.remove('on','ingame');break;
-    case 'inv':toast('ARME ÉQUIPÉE : AK-74');break;
+    case 'inv':toast('ARMES : AKM · UZI · FUSIL À POMPE · PISTOLET (bouton CHANGER ARME en jeu)');break;
     case 'quit':quitGame();break;
   }}));
 // ===== paramètres (réels) =====
@@ -936,7 +969,7 @@ addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
 if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)setTimeout(leaveSplash,1800);
 
 // ===== disposition des boutons (déplaçables, gardée dans le téléphone) =====
-const DRAG=['hpbar','ammobar','fire','reload','top'];let layoutBefore=null;
+const DRAG=['hpbar','ammobar','fire','reload','top','swapBtn'];let layoutBefore=null;
 function loadLayout(){try{return JSON.parse(localStorage.getItem('hudLayout')||'null')}catch(e){return null}}
 function applyLayout(L){DRAG.forEach(id=>{const e=$(id);
   if(L&&L[id]){e.style.left=L[id][0]+'%';e.style.top=L[id][1]+'%';e.style.right='auto';e.style.bottom='auto';e.style.scale=L[id][2]||1}
