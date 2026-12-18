@@ -700,8 +700,8 @@ const G3D=(()=>{try{
     sp.scale.set(size,size,1);sp.center.set(.5,cy);sp.position.copy(pos);sp.position.y=GROUND;sp.visible=false;sp.renderOrder=delay?1:2;wscene.add(sp);
     BOOMS.push({sp,t:0,n,N,dur,delay,op,rise,f0:f0||0})}
   function boom(pos){
-    addFx(smokeTexB,8,50,2.6,.12,4.6,.3,0x1d1b19,.92,.35,pos,14);   // fumée qui monte
-    addFx(fireTex,4,16,.85,0,3.2,.28,0xffffff,1,0,pos);          // boule de feu
+    addFx(smokeTexB,8,50,2.6,.12,4.6,.3,0x1d1b19,.7,.35,pos,14);   // fumée qui monte
+    addFx(fireTex,4,16,.85,0,3.2,.28,0xffffff,.82,0,pos);          // boule de feu
     kickV+=.5;R.toneMappingExposure+=1.4;     // secousse + éclair sur l'arme
     const v=pos.clone().project(wcam),on=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;
     if(window.onBoom)onBoom({on,nx:(v.x+1)/2,ny:(1-v.y)/2,dist:Math.hypot(pos.x,pos.z)})}
@@ -855,7 +855,14 @@ function nadeUI(){$('nadeN').textContent=NADE_N;$('nadeBtn').classList.toggle('e
     if(ev==='pointercancel'){G3D.nadeAim&&G3D.nadeAim(false);return}
     if(G3D.nadeThrow&&G3D.nadeThrow()){NADE_N--;nadeUI();play('draw',.7,1.35)}});
   nb.addEventListener('contextmenu',e=>e.preventDefault())}
-window.onBoom=b=>{play('shot',1,.42);play('tail',1,.5);setTimeout(()=>play('tail',.7,.38),120);try{navigator.vibrate&&navigator.vibrate([70,40,140])}catch(e){}
+// tremblement de l'écran (image de la caméra + 3D), plus fort quand l'explosion est proche
+function shake(amp,dur){const els=[$('cam'),$('demo'),$('gl')],t0=performance.now();cancelAnimationFrame(shake.r);
+  (function f(now){const k=1-(now-t0)/dur;if(k<=0){els.forEach(e=>e.style.transform='');return}
+    const a=amp*k*k,x=(Math.random()*2-1)*a,y=(Math.random()*2-1)*a,r=(Math.random()*2-1)*a*.08;
+    els.forEach(e=>e.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+r.toFixed(2)+'deg) scale(1.03)');shake.r=requestAnimationFrame(f)})(t0)}
+window.onBoom=b=>{play('shot',1,.42);play('tail',1,.5);setTimeout(()=>play('tail',.7,.38),120);
+  const near=Math.max(0,Math.min(1,1-b.dist/25));shake(5+15*near,500+500*near);
+  try{navigator.vibrate&&navigator.vibrate(near>.6?[220,60,160,60,90]:[140,50,90])}catch(e){}
   if(b.dist<4){const dmg=Math.round(10+60*(1-b.dist/4));if(MP.inGame)sendHost({t:'nade',self:1,dmg});else setHP(HP-dmg)}   // trop près : toi aussi
   if(b.on&&camOk()){const v=$('cam'),m=vidMap(),W=window.APPW||innerWidth,H=window.APPH||innerHeight;
     const cx=((b.nx*W-m.ox)/m.k)/v.videoWidth,cy=((b.ny*H-m.oy)/m.k)/v.videoHeight;
