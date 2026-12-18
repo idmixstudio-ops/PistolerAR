@@ -409,7 +409,7 @@ const G3D=(()=>{try{
   const hemi=new THREE.HemisphereLight(0xffffff,0x334455,.35);scene.add(hemi);
   // ===== lumière de la pièce (estimée depuis la caméra) =====
   const LDEF={exp:1.1,sx:-1,sy:2,sz:1.5,si:1.1,hi:.35,env:1,torch:0,col:new THREE.Color(1,1,1)};
-  const MATS=[];let envNow=1;const REFL=1.2;   // reflets des armes : +20 %
+  const MATS=[];let envNow=1;const REFL=1.2,CHROME=1.35;   // reflets : +20 % partout, +35 % en plus sur le métal de l'arme
   const torchL=new THREE.PointLight(0xfff4e6,0,3,1.6);torchL.position.set(.05,-.02,.1);scene.add(torchL);
   const LT={...LDEF,col:LDEF.col.clone()};
   const W1=new THREE.Color(1,1,1);
@@ -533,6 +533,8 @@ const G3D=(()=>{try{
       const gunMeshes=[];const holder=new THREE.Group();holder.scale.setScalar(HOLD.s);holder.position.set(...(W.hold||HOLD.p));holder.rotation.y=HOLD.ry;
       holder.add(g.scene);vmRoot.add(holder);
       g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;contrast(o.material);if(!o.isSkinnedMesh)gunMeshes.push(o)}});
+      // arme (pas les bras) : métal un peu chromé, comme le premier AK
+      for(const o of gunMeshes){const m=o.material;if(m&&!m.userData.gun){m.userData.gun=1;m.roughness=.6;m.envMapIntensity=envNow*REFL*CHROME;m.needsUpdate=true}}
       mixer=new THREE.AnimationMixer(g.scene);
       const base=g.animations[0];baseClip=base;
       for(const k in W.F){const a=mixer.clipAction(THREE.AnimationUtils.subclip(base,k,W.F[k][0],W.F[k][1],30));acts[k]=a;
@@ -659,7 +661,7 @@ const G3D=(()=>{try{
     {const k=Math.min(1,dt*2.5);R.toneMappingExposure+=(LT.exp-R.toneMappingExposure)*k;
       sun.position.x+=(LT.sx-sun.position.x)*k;sun.position.y+=(LT.sy-sun.position.y)*k;sun.position.z+=(LT.sz-sun.position.z)*k;
       sun.intensity+=(LT.si-sun.intensity)*k;hemi.intensity+=(LT.hi-hemi.intensity)*k;sun.color.lerp(LT.col,k);hemi.color.lerp(LT.col,k);
-      const e=envNow+(LT.env-envNow)*k;if(Math.abs(e-envNow)>.002){envNow=e;for(const m of MATS)m.envMapIntensity=e*REFL}
+      const e=envNow+(LT.env-envNow)*k;if(Math.abs(e-envNow)>.002){envNow=e;for(const m of MATS)m.envMapIntensity=e*REFL*(m.userData.gun?CHROME:1)}
       torchL.intensity+=(LT.torch*3.2-torchL.intensity)*Math.min(1,dt*10)}
     if(mixer){
       mixer.update(dt);
