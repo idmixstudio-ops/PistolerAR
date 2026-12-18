@@ -311,7 +311,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <div class="lcol"><span>Créer une partie et inviter un ami</span><button class="mbtn go" id="lCreate">＋ CRÉER UN SALON</button></div>
       <div class="lcol"><span>Rejoindre avec le code d'un ami</span><div class="lrow"><input id="lCode" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button class="mbtn" id="lJoin">➜ REJOINDRE</button></div></div>
     </div>
-    <p class="lnote">100 points de vie, 3 points par balle qui touche, premier à 3 manches gagnées. Duel à 2 sans photo, ou jusqu'à 6 joueurs avec la reconnaissance des tenues.</p>
+    <p class="lnote">100 points de vie, 75 balles pour éliminer, premier à 3 manches gagnées. Duel à 2 sans photo, ou jusqu'à 6 joueurs avec la reconnaissance des tenues.</p>
   </div>
   <div id="lRoom" hidden>
     <div id="lCodeBox"><span>CODE DU SALON</span><b id="lCodeV">-----</b><button class="mbtn" id="lCopy">COPIER</button><button class="mbtn" id="lShare">PARTAGER</button></div>
@@ -935,7 +935,7 @@ function hostRecv(from,m,c){
     let t=null;
     if(m.target){t=MP.players[m.target];if(!t||!t.alive||t.id===from)return}             // tenues : le joueur reconnu
     else{const tg=Object.values(MP.players).filter(p=>p.id!==from&&p.alive);if(tg.length!==1)return;t=tg[0]}   // duel : l'adversaire
-    t.hp=Math.max(0,t.hp-3*Math.max(1,Math.min(10,m.n|0)));if(t.hp<=0)t.alive=false;   /* 3 points de vie par balle */
+    t.hp=Math.max(0,t.hp-(4/3)*Math.max(1,Math.min(10,m.n|0)));if(t.hp<=0.01){t.hp=0;t.alive=false}   /* 75 balles pour éliminer (avant : 50) */
     const h={t:'hurt',to:t.id,by:sh.name,hp:t.hp};if(t.id===MP.me)onHurt(h);else if(MP.conns[t.id])MP.conns[t.id].send(h);
     syncState();checkEnd()}}
 // manches : celui qui reste en vie gagne 1 point ; nouvelle manche tout de suite ; le premier à 3 points gagne la partie
