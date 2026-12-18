@@ -52,7 +52,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #fire{right:calc(calc(var(--W)*0.03) + env(safe-area-inset-right));top:calc(50% - var(--f)/2);width:var(--f);height:var(--f);background-image:url(ui/btn_tir.webp)}
 #fire:active,#fire.hold{transform:scale(.92);filter:brightness(1.18)}
 #reload{right:calc(calc(var(--W)*0.03) + var(--f)*.62 + env(safe-area-inset-right));top:calc(50% + var(--f)/2 - 12px);width:clamp(86px,calc(var(--W)*0.13),116px);height:clamp(86px,calc(var(--W)*0.13),116px);background-image:url(ui/btn_recharge.webp)}
-#swapBtn{right:calc(3vw + var(--f)*1.2 + env(safe-area-inset-right));top:calc(50% - var(--f)*.62);width:clamp(70px,10vw,92px);height:clamp(70px,10vw,92px);background-image:url(ui/btn_arme.webp)}
+#swapBtn{right:calc(3vw + var(--f)*1.2 + env(safe-area-inset-right));top:calc(50% - var(--f)*.62);width:clamp(76px,11vw,100px);height:clamp(76px,11vw,100px);background-image:url(ui/btn_uzi.webp)}
 #swapBtn:active{transform:scale(.92)}
 #swapBtn b{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);white-space:nowrap;font:900 10px/1 'Arial Black',sans-serif;color:#efe6c9;background:#23261ecc;padding:3px 6px;border-radius:3px;pointer-events:none}
 #reload:active{transform:scale(.92)}
@@ -497,7 +497,7 @@ const G3D=(()=>{try{
     pistolet:{name:'PISTOLET',url:'models/pistolet.glb',hold:[.09,-.26,-.18],mag:12,rate:170,auto:false,fx:.6,pellets:1,snd:[.65,1.4],
         F:{fire:[225,234],reload:[65,130],take:[142,177],hide:[131,142],idle:[179,204]}}
   };
-  const ORDER=['ak','uzi','pompe','pistolet'];
+  const ORDER=['ak','uzi','pistolet','pompe'];   // cycle : AKM -> UZI -> PISTOLET -> SHOTGUN -> AKM
   const HOLD={s:.015,p:[.12,-.28,-.12],ry:Math.PI};   // même cadrage pour toutes les armes
   let tipLocal=null,curKey=null,switching=false;const glbCache={};
   let mixer=null,acts={},barrelB=null,slideB=null,S=1,cur=null,W=null,tipMesh=null,tipIdx=-1;
@@ -696,7 +696,8 @@ for(const ev of['pointerup','pointercancel'])addEventListener(ev,stopFire,true);
 let CW=null,CWk=null,AMMO={};
 window.onWeapon=w=>{if(CWk)AMMO[CWk]=mag;CW=w;CWk=G3D.current?G3D.current():null;
   MAG=w.mag;mag=(CWk&&AMMO[CWk]!=null)?AMMO[CWk]:MAG;reserve=Infinity;RATE=w.rate;
-  const sb=$('swapBtn');if(sb){let l=sb.querySelector('b');if(!l){l=document.createElement('b');sb.appendChild(l)}l.textContent=w.name}
+  {const ks=G3D.weapons?G3D.weapons.map(x=>x.key):[],nx=ks[(ks.indexOf(CWk)+1)%ks.length];   // le bouton montre l'arme SUIVANTE
+   if(nx)$('swapBtn').style.backgroundImage='url(ui/btn_'+nx+'.webp)'}
   if($('game').style.visibility!=='hidden')toast(w.name);AUTO=w.auto&&SET.auto;window._wAuto=w.auto;reloading=false;$('reload').classList.remove('busy');
   magEl.innerHTML='';for(let i=0;i<MAG;i++)magEl.appendChild(document.createElement('i'));render()};
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
