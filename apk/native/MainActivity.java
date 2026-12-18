@@ -3,6 +3,7 @@ package com.idmixstudio.reeltactic;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -19,6 +20,12 @@ public class MainActivity extends BridgeActivity {
           WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     }
     immersive();
+    // bouton QUITTER du jeu : ferme vraiment l'application (et la retire des applications récentes)
+    if (bridge != null && bridge.getWebView() != null) {
+      bridge.getWebView().addJavascriptInterface(new Object() {
+        @JavascriptInterface public void quit() { runOnUiThread(() -> finishAndRemoveTask()); }
+      }, "ReelNative");
+    }
   }
 
   @Override
