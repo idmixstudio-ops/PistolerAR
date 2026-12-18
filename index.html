@@ -498,13 +498,13 @@ const G3D=(()=>{try{
   // 4 armes de DJMaesen (mêmes bras pour toutes), animations découpées dans une seule séquence (images à 30/s)
   const WEAPONS={
     ak:{name:'AKM',url:'models/ak.glb',hold:[.10,-.30,-.27],mag:50,rate:100,auto:true,fx:.9,pellets:1,snd:[.85,1],
-        F:{fire:[0,7],reload:[8,97],take:[164,198],hide:[153,163],idle:[199,221]}},
+        F:{fire:[0,7],reload:[8,97],take:[164,198],hide:[153,163],idle:[199,221],wait:[222,243]}},
     uzi:{name:'UZI',url:'models/uzi.glb',hold:[.10,-.30,-.55],mag:32,rate:70,auto:true,fx:.7,pellets:1,snd:[.7,1.25],
-        F:{fire:[0,6],reload:[8,81],take:[141,176],hide:[130,140],idle:[186,215]}},
+        F:{fire:[0,6],reload:[8,81],take:[141,176],hide:[130,140],idle:[186,215],wait:[216,234]}},
     pompe:{name:'FUSIL À POMPE',url:'models/pompe.glb',hold:[.09,-.16,-.30],mag:2,rate:650,auto:false,fx:1.5,pellets:4,snd:[1,.72],
-        F:{fire:[0,13],reload:[106,193],take:[205,219],hide:[194,205],idle:[220,250]}},
+        F:{fire:[0,13],reload:[106,193],take:[205,219],hide:[194,205],idle:[220,250],wait:[252,270]}},
     pistolet:{name:'PISTOLET',url:'models/pistolet.glb',hold:[.09,-.26,-.18],mag:12,rate:170,auto:false,fx:.6,pellets:1,snd:[.65,1.4],
-        F:{fire:[225,234],reload:[65,130],take:[142,177],hide:[131,142],idle:[179,204]}}
+        F:{fire:[225,234],reload:[65,130],take:[142,177],hide:[131,142],idle:[179,204],wait:[205,224]}}
   };
   const ORDER=['ak','uzi','pistolet','pompe'];   // cycle : AKM -> UZI -> PISTOLET -> SHOTGUN -> AKM
   const HOLD={s:.015,p:[.12,-.28,-.12],ry:Math.PI};   // même cadrage pour toutes les armes
@@ -512,7 +512,8 @@ const G3D=(()=>{try{
   let mixer=null,acts={},barrelB=null,slideB=null,S=1,cur=null,W=null,tipMesh=null,tipIdx=-1;
   const vmRoot=new THREE.Group();scene.add(vmRoot);
   const API={fire(){},reload(){},reloadMs:1100};
-  function playOnce(n){const a=acts[n];if(!a)return;
+  let lastAct=performance.now();API.poke=()=>{lastAct=performance.now();if(cur&&cur===acts.wait){cur.fadeOut(.2);cur=null;acts[W.idle].reset().fadeIn(.2).play()}};
+  function playOnce(n){const a=acts[n];if(!a)return;if(n!=='wait')lastAct=performance.now();
     if(cur&&cur!==a)cur.fadeOut(.08);
     const idle=acts[W.idle];if(idle&&idle.isRunning())idle.fadeOut(.08);
     a.reset().setEffectiveWeight(1).fadeIn(.04).play();cur=a}
@@ -532,9 +533,10 @@ const G3D=(()=>{try{
       holder.add(g.scene);vmRoot.add(holder);
       g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;contrast(o.material);if(!o.isSkinnedMesh)gunMeshes.push(o)}});
       mixer=new THREE.AnimationMixer(g.scene);
-      const base=g.animations[0];
+      const base=g.animations[0];baseClip=base;
       for(const k in W.F){const a=mixer.clipAction(THREE.AnimationUtils.subclip(base,k,W.F[k][0],W.F[k][1],30));acts[k]=a;
-        if(k!=='idle'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}}
+        if(k==='wait'){a.setLoop(THREE.LoopRepeat,Infinity);a.timeScale=.6}            // attente : en boucle jusqu'au prochain mouvement
+        else if(k!=='idle'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}else a.timeScale=0}   // repos : pose fixe
       mixer.addEventListener('finished',e=>{if(e.action!==cur)return;cur.fadeOut(.15);cur=null;acts[W.idle].reset().fadeIn(.15).play()});
       if(acts[W.reload])API.reloadMs=acts[W.reload].getClip().duration*1000;
       S=W.S||1;gun.visible=false;
@@ -565,7 +567,7 @@ const G3D=(()=>{try{
     const buf=await r.arrayBuffer();const g=await new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej));glbCache[key]=g;return g}
   API.weapons=ORDER.map(k=>({key:k,name:WEAPONS[k].name}));
   API.current=()=>curKey;
-  API.switchTo=async key=>{if(switching||key===curKey||!WEAPONS[key])return;switching=true;
+  API.switchTo=async key=>{if(switching||key===curKey||!WEAPONS[key])return;switching=true;lastAct=performance.now();
     try{const p=loadW(key);if(acts.hide){playOnce('hide');await new Promise(r=>setTimeout(r,acts.hide.getClip().duration*1000))}
       const g=await p;useGLB(g,key)}catch(e){window.__err&&__err('Arme : '+(e.message||e))}switching=false};
   API.ready=(async()=>{
@@ -576,6 +578,11 @@ const G3D=(()=>{try{
   })();
   const _v=new THREE.Vector3();
   API._hold=t=>{flashT=t};
+  API._box=()=>{const b=new THREE.Box3().setFromObject(vmRoot);return [b.min.toArray(),b.max.toArray()].map(v=>v.map(x=>+x.toFixed(2)))};
+  API._st2=()=>({yawR,pitR,la:performance.now()-lastAct,w:!!acts.wait,sw:switching});
+  API._state=()=>({cur:cur?Object.keys(acts).find(k=>acts[k]===cur):null,t:cur?+cur.time.toFixed(2):0});
+  let baseClip=null;API._len=()=>baseClip?Math.round(baseClip.duration*30):0;
+  API._pose=f=>{if(!mixer||!baseClip)return;mixer.stopAllAction();cur=null;const a=mixer.clipAction(baseClip);a.reset().play();a.paused=true;a.time=f/30;a.setEffectiveWeight(1);mixer.update(0)};
   API._dbg=()=>{const v=new THREE.Vector3();muzzle(v);return{m:v.toArray(),tipIdx,tip:!!tipMesh,flash:flash.visible,fp:flash.position.toArray()}};
   function muzzle(v){
     if(barrelB){barrelB.getWorldPosition(v);v.z-=.05;return v}
@@ -613,7 +620,7 @@ const G3D=(()=>{try{
   // sans gyroscope (ordinateur, mode démo) : glisser le doigt sur l'écran
   $('game').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;dX=e.clientX;dY=e.clientY});
   addEventListener('pointermove',e=>{if(!dragging)return;yawR=-(e.clientX-dX)*8;pitR=-(e.clientY-dY)*8;dX=e.clientX;dY=e.clientY});
-  addEventListener('pointerup',()=>{dragging=false});
+  addEventListener('pointerup',()=>{if(dragging){dragging=false;yawR=pitR=0}});
   const clamp=(v,a)=>Math.max(-a,Math.min(a,v));
 
   const base={x:0,y:-.13,z:-.4};
@@ -644,7 +651,10 @@ const G3D=(()=>{try{
       sun.intensity+=(LT.si-sun.intensity)*k;hemi.intensity+=(LT.hi-hemi.intensity)*k;sun.color.lerp(LT.col,k);hemi.color.lerp(LT.col,k);
       const e=envNow+(LT.env-envNow)*k;if(Math.abs(e-envNow)>.002){envNow=e;for(const m of MATS)m.envMapIntensity=e}
       torchL.intensity+=(LT.torch*3.2-torchL.intensity)*Math.min(1,dt*10)}
-    if(mixer){mixer.update(dt);
+    if(mixer){
+      if(Math.abs(yawR)+Math.abs(pitR)>35)API.poke();          // le téléphone bouge : l'arme reprend sa place
+      else if(!cur&&acts.wait&&!switching&&now-lastAct>7000){playOnce('wait');lastAct=now}
+      mixer.update(dt);
       const sw=1;
       vmRoot.position.set(Math.sin(t*1.3)*.004,Math.sin(t*1.7)*.005-kick*.05,kick*.3);vmRoot.rotation.set(-kick*1.5+swP,swY,swY*.4)}
     if(flashT>0){flashT-=dt;muzzle(flash.position);fl.position.copy(flash.position);flash.scale.setScalar((.8+Math.random()*.6)*S*((W&&W.fx)||1.2));flash.rotation.z=Math.random()*6;flash.visible=true;fl.intensity=2.5}
@@ -776,7 +786,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){NADE_N=4;nadeUI();G3D.nadeReset&&G3D.nadeReset();$('game').style.visibility='visible';setHP(100);AMMO={};if(CW){mag=MAG;render()}score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){NADE_N=4;nadeUI();G3D.nadeReset&&G3D.nadeReset();G3D.poke&&G3D.poke();$('game').style.visibility='visible';setHP(100);AMMO={};if(CW){mag=MAG;render()}score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -850,7 +860,7 @@ let NADE_N=4,nadePid=null;
 function nadeUI(){$('nadeN').textContent=NADE_N;$('nadeBtn').classList.toggle('empty',NADE_N<=0)}
 {const nb=$('nadeBtn');
   nb.addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();audio();if(NADE_N<=0){play('empty',.6);return}
-    nadePid=e.pointerId;try{nb.setPointerCapture(e.pointerId)}catch(_){}nb.classList.add('aim');G3D.nadeAim&&G3D.nadeAim(true)});
+    nadePid=e.pointerId;try{nb.setPointerCapture(e.pointerId)}catch(_){}nb.classList.add("aim");G3D.poke&&G3D.poke();G3D.nadeAim&&G3D.nadeAim(true)});
   for(const ev of['pointerup','pointercancel'])nb.addEventListener(ev,e=>{if(nadePid===null||e.pointerId!==nadePid)return;nadePid=null;nb.classList.remove('aim');
     if(ev==='pointercancel'){G3D.nadeAim&&G3D.nadeAim(false);return}
     if(G3D.nadeThrow&&G3D.nadeThrow()){NADE_N--;nadeUI();play('draw',.7,1.35)}});
