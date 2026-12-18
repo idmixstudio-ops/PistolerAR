@@ -179,6 +179,21 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lbar .mbtn{font-size:16px;padding:14px 18px}
 #lStart:disabled{opacity:.4;filter:grayscale(1)}
 #lStatus{min-height:16px;font:900 14px/1.2 'Arial Black',sans-serif;letter-spacing:1px;color:#ffd54a;text-align:center}
+#lOutRow{height:50px}
+#lOutRow .seg button{font-size:13px;padding:9px 16px}
+#lOutRow.ro .seg{pointer-events:none;opacity:.85}
+.lp .ph{font:900 13px/1 'Arial Black',sans-serif;padding:10px 12px}
+.lp .ok{display:flex;align-items:center;gap:6px;font:900 13px/1 'Arial Black',sans-serif;color:#9fd36a}
+.lp .sw{width:18px;height:18px;border-radius:3px;border:1px solid #0008}
+.lp small{font:700 11px/1 sans-serif;color:#cfc6a8;margin-left:auto}
+#snap{position:fixed;left:0;top:0;width:var(--W,100%);height:var(--H,100%);z-index:25;background:#000}
+#snap[hidden]{display:none}
+#snapV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#snapGuide{position:absolute;left:50%;top:6%;height:88%;aspect-ratio:.45;transform:translateX(-50%);border:3px dashed #ffd54acc;border-radius:40% 40% 8% 8%/18% 18% 4% 4%;pointer-events:none}
+#snapTop{position:absolute;top:10px;left:0;right:0;text-align:center;font:900 14px/1.2 'Arial Black',sans-serif;letter-spacing:1px;color:#efe6c9}
+#snapTop b{color:#ffd54a}
+#snapBar{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:16px}
+#snapBar .mbtn{font-size:16px;padding:14px 20px}
 #hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#c0000088 80%,#e00000cc 100%)}
 #hurt.on{animation:hurt .45s ease-out}
 @keyframes hurt{0%{opacity:1}100%{opacity:0}}
@@ -286,15 +301,22 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <div class="lcol"><span>Créer une partie et inviter un ami</span><button class="mbtn go" id="lCreate">＋ CRÉER UN SALON</button></div>
       <div class="lcol"><span>Rejoindre avec le code d'un ami</span><div class="lrow"><input id="lCode" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button class="mbtn" id="lJoin">➜ REJOINDRE</button></div></div>
     </div>
-    <p class="lnote">Duel à 2 joueurs. 100 points de vie, 2 points par balle qui touche.</p>
+    <p class="lnote">100 points de vie, 2 points par balle qui touche. Duel à 2 sans photo, ou jusqu'à 6 joueurs avec la reconnaissance des tenues.</p>
   </div>
   <div id="lRoom" hidden>
     <div id="lCodeBox"><span>CODE DU SALON</span><b id="lCodeV">-----</b><button class="mbtn" id="lCopy">COPIER</button><button class="mbtn" id="lShare">PARTAGER</button></div>
+    <div class="srow" id="lOutRow">Reconnaissance des tenues<span class="seg" id="lOut"><button data-v="1">ON</button><button data-v="0">OFF</button></span></div>
     <div id="lPlayers"></div>
     <div class="lbar"><button class="mbtn" id="lLeave">QUITTER LE SALON</button><button class="mbtn go" id="lStart">▶ COMMENCER</button></div>
   </div>
   <div id="lStatus"></div>
 </div></div></div>
+<div id="snap" hidden>
+  <video id="snapV" playsinline muted autoplay></video>
+  <div id="snapGuide"></div>
+  <div id="snapTop">PHOTOGRAPHIE <b id="snapName"></b> EN ENTIER, DE LA TÊTE AUX PIEDS</div>
+  <div id="snapBar"><button class="mbtn" id="snapCancel">ANNULER</button><button class="mbtn go" id="snapTake">📷 PRENDRE LA PHOTO</button></div>
+</div>
 <div id="mtoast"></div>
 <audio id="bgm" src="audio/menu.mp3" loop preload="auto"></audio>
 <div id="editbar"><span>✥ Glisse et règle</span><label id="szLbl">TAILLE <input type="range" id="sz" min="50" max="170" step="1"> <b id="szVal">100%</b></label><button class="mbtn" id="edReset">PAR DÉFAUT</button><button class="mbtn" id="edCancel">ANNULER</button><button class="mbtn go" id="edSave">ENREGISTRER</button>
@@ -699,7 +721,11 @@ let detW=null,detReady=false,shotBusy=false,pendingShots=0,score=0;
 function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=3',{type:'module'})}catch(e){window.__err&&__err('Détection : '+e.message);return}
   detW.onmessage=e=>{const d=e.data;if(d.ready&&!d.id){detReady=true;return}
     if(d.error){window.__err&&__err('Détection : '+d.error);shotBusy=false;pendingShots=0;return}
-    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;if(d.onBody){for(let i=0;i<n;i++)setTimeout(hitFx,i*70);if(MP.inGame)sendHost({t:'hit',n})}}};
+    if(d.id==='sig'){if(snapWait){const f=snapWait;snapWait=null;f(d)}return}
+    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;if(!d.onBody)return;
+      if(MP.inGame&&MP.outfits){const tg=d.sig&&matchSig(d.sig);if(!tg)return;          // passant : rien
+        for(let i=0;i<n;i++)setTimeout(hitFx,i*70);sendHost({t:'hit',n,target:tg});return}
+      for(let i=0;i<n;i++)setTimeout(hitFx,i*70);if(MP.inGame)sendHost({t:'hit',n})}};
   detW.onerror=e=>{window.__err&&__err('Détection : '+(e.message||'erreur'));shotBusy=false;pendingShots=0}}
 function vidMap(){const v=$('cam'),W=window.APPW||innerWidth,H=window.APPH||innerHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight);return{k,ox:(W-v.videoWidth*k)/2,oy:(H-v.videoHeight*k)/2}}
 async function registerShot(){const v=$('cam');
@@ -709,13 +735,13 @@ async function registerShot(){const v=$('cam');
     const cx=((W/2-m.ox)/m.k)/v.videoWidth,cy=((H/2-m.oy)/m.k)/v.videoHeight;   // viseur en coordonnées caméra (0..1)
     const sw=480,sh=Math.round(480*v.videoHeight/v.videoWidth);
     const bmp=await createImageBitmap(v,{resizeWidth:sw,resizeHeight:sh,resizeQuality:'low'});
-    detW.postMessage({id:'shot',bmp,cx,cy},[bmp])}catch(e){shotBusy=false;pendingShots=0}}
+    detW.postMessage({id:'shot',bmp,cx,cy,wantSig:!!(MP.inGame&&MP.outfits)},[bmp])}catch(e){shotBusy=false;pendingShots=0}}
 function hitFx(){score+=10;$('scoreV').textContent=score;const h=$('hud');
   const mk=document.createElement('i');mk.className='hitmk';h.appendChild(mk);
   const p=document.createElement('b');p.className='pts';p.textContent='+10';p.style.marginLeft=(14+(Math.random()-.5)*24)+'px';h.appendChild(p);
   setTimeout(()=>{mk.remove();p.remove()},950);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 // ===== MULTIJOUEUR : salon par code (connexion directe entre téléphones, PeerJS) =====
-const MP={on:false,host:false,peer:null,conns:{},hostConn:null,code:'',me:'',name:'',players:{},state:'idle',inGame:false};
+const MP={on:false,host:false,peer:null,conns:{},hostConn:null,code:'',me:'',name:'',players:{},state:'idle',inGame:false,outfits:false,sigs:{}};
 function peerOpts(){const q=new URLSearchParams(location.search),o={debug:0,config:{iceServers:[
     {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
     {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
@@ -730,30 +756,51 @@ function openLobby(){try{$('lName').value=localStorage.getItem('mpName')||''}cat
   const q=new URLSearchParams(location.search).get('salon');if(q&&!MP.on)$('lCode').value=q.toUpperCase();
   $('lobby').classList.add('on');if(MP.on){showRoom();renderPlayers()}else{$('lHome').hidden=false;$('lRoom').hidden=true;lstat('')}}
 function showRoom(){$('lHome').hidden=true;$('lRoom').hidden=false;$('lCodeV').textContent=MP.code}
+function needPhotos(p){return Object.keys(MP.players).filter(id=>id!==p.id)}
+function photosDone(p){const ph=p.photos||[];return needPhotos(p).every(id=>ph.includes(id))}
+function canStart(){const ps=Object.values(MP.players),n=ps.length;if(n<2)return false;if(!MP.outfits)return n===2;return ps.every(photosDone)}
 function renderPlayers(){const L=$('lPlayers');L.innerHTML='';
+  $('lOutRow').classList.toggle('ro',!MP.host);
+  document.querySelectorAll('#lOut button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===MP.outfits));
   Object.values(MP.players).forEach(p=>{const d=document.createElement('div');d.className='lp'+(p.id===MP.me?' me':'');
     d.innerHTML='<i></i><b></b><span></span>';d.querySelector('b').textContent=p.name+(p.host?' ★':'')+(p.id===MP.me?' (TOI)':'');
-    d.querySelector('span').textContent=MP.state==='game'?(p.alive?'HP '+p.hp:'ÉLIMINÉ'):'CONNECTÉ';L.appendChild(d)});
-  const n=Object.keys(MP.players).length;$('lStart').hidden=!MP.host;$('lStart').disabled=n<2;
-  if(MP.on)lstat(MP.host?(n<2?"En attente d'un ami… donne-lui le code.":'Prêt ! Touche COMMENCER.'):'Connecté ! En attente du créateur du salon…')}
+    const st=d.querySelector('span');
+    if(MP.state==='game')st.textContent=p.alive?'HP '+p.hp:'ÉLIMINÉ';
+    else if(MP.outfits&&p.id!==MP.me){const sg=MP.sigs[p.id];
+      if(sg){st.className='ok';st.innerHTML='✔ <i class="sw"></i><i class="sw"></i>';const sw=st.querySelectorAll('.sw');
+        sw[0].style.background='rgb('+sg.top.c.join(',')+')';sw[1].style.background='rgb('+sg.bot.c.join(',')+')';
+        st.title='Toucher pour reprendre la photo';st.onclick=()=>openSnap(p.id)}
+      else{const bt=document.createElement('button');bt.className='mbtn ph';bt.textContent='📷 PHOTO';bt.onclick=()=>openSnap(p.id);st.replaceWith(bt)}}
+    else st.textContent=MP.outfits?((p.photos||[]).length+'/'+needPhotos(p).length+' PHOTOS'):'CONNECTÉ';
+    if(MP.outfits&&p.id!==MP.me&&MP.state!=='game'){const sm=document.createElement('small');sm.textContent=(p.photos||[]).length+'/'+needPhotos(p).length;d.appendChild(sm)}
+    L.appendChild(d)});
+  const n=Object.keys(MP.players).length,ok=canStart();$('lStart').hidden=!MP.host;$('lStart').disabled=!ok;
+  if(!MP.on)return;
+  if(n<2)lstat(MP.host?"En attente d'amis… donne-leur le code.":'Connecté !');
+  else if(!MP.outfits&&n>2)lstat('Plus de 2 joueurs : active la RECONNAISSANCE DES TENUES (photos).');
+  else if(MP.outfits&&!ok)lstat('Chacun photographie tous les autres joueurs (📷), puis le créateur touche COMMENCER.');
+  else lstat(MP.host?'Prêt ! Touche COMMENCER.':'Prêt ! En attente du créateur du salon…')}
 function bcast(m){Object.values(MP.conns).forEach(c=>{try{c.send(m)}catch(e){}})}
 function sendHost(m){if(MP.host)hostRecv(MP.me,m);else if(MP.hostConn)try{MP.hostConn.send(m)}catch(e){}}
-function syncState(){const st={t:'state',players:MP.players,state:MP.state};bcast(st);onState(st)}
+function syncState(){const st={t:'state',players:MP.players,state:MP.state,outfits:MP.outfits};bcast(st);onState(st)}
 function createRoom(){if(typeof Peer==='undefined'){lstat('Connexion impossible (bibliothèque non chargée).');return}
   leaveRoom(true);MP.name=myName();MP.host=true;MP.code=mkCode();lstat('Création du salon…');
   const peer=new Peer(PID(MP.code),peerOpts());MP.peer=peer;
-  peer.on('open',id=>{MP.on=true;MP.me=id;MP.state='lobby';MP.players={[id]:{id,name:MP.name,host:true,hp:100,alive:true}};showRoom();renderPlayers()});
+  peer.on('open',id=>{MP.on=true;MP.me=id;MP.state='lobby';MP.players={[id]:{id,name:MP.name,host:true,hp:100,alive:true,photos:[]}};showRoom();renderPlayers()});
   peer.on('connection',c=>{
-    if(Object.keys(MP.players).length>=2||MP.state==='game'){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),400)});return}
+    if(Object.keys(MP.players).length>=6||MP.state==='game'){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),400)});return}
     c.on('data',m=>hostRecv(c.peer,m,c));
     c.on('close',()=>{delete MP.conns[c.peer];if(MP.players[c.peer]){const nm=MP.players[c.peer].name;delete MP.players[c.peer];toast(nm+' A QUITTÉ');if(MP.state==='game')checkEnd();syncState()}})});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{if(e.type==='unavailable-id'){createRoom();return}lstat('Erreur de connexion : '+e.type)})}
 function hostRecv(from,m,c){
-  if(m.t==='hello'&&c){MP.conns[from]=c;MP.players[from]={id:from,name:String(m.name||'JOUEUR').slice(0,14),host:false,hp:100,alive:true};toast(MP.players[from].name+' A REJOINT');syncState();return}
+  if(m.t==='photos'){const p=MP.players[from];if(p){p.photos=(m.ids||[]).filter(i=>MP.players[i]);syncState()}return}
+  if(m.t==='hello'&&c){MP.conns[from]=c;MP.players[from]={id:from,name:String(m.name||'JOUEUR').slice(0,14),host:false,hp:100,alive:true,photos:[]};toast(MP.players[from].name+' A REJOINT');syncState();return}
   if(m.t==='hit'&&MP.state==='game'){const sh=MP.players[from];if(!sh||!sh.alive)return;
-    const tg=Object.values(MP.players).filter(p=>p.id!==from&&p.alive);if(tg.length!==1)return;   // duel : la touche va à l'adversaire
-    const t=tg[0];t.hp=Math.max(0,t.hp-2*Math.max(1,Math.min(10,m.n|0)));if(t.hp<=0)t.alive=false;
+    let t=null;
+    if(m.target){t=MP.players[m.target];if(!t||!t.alive||t.id===from)return}             // tenues : le joueur reconnu
+    else{const tg=Object.values(MP.players).filter(p=>p.id!==from&&p.alive);if(tg.length!==1)return;t=tg[0]}   // duel : l'adversaire
+    t.hp=Math.max(0,t.hp-2*Math.max(1,Math.min(10,m.n|0)));if(t.hp<=0)t.alive=false;
     const h={t:'hurt',to:t.id,by:sh.name,hp:t.hp};if(t.id===MP.me)onHurt(h);else if(MP.conns[t.id])MP.conns[t.id].send(h);
     syncState();checkEnd()}}
 function checkEnd(){const alive=Object.values(MP.players).filter(p=>p.alive);
@@ -771,8 +818,8 @@ function joinRoom(){const code=($('lCode').value||'').trim().toUpperCase();if(co
   peer.on('error',e=>lstat(e.type==='peer-unavailable'?'Salon introuvable. Vérifie le code.':'Erreur de connexion : '+e.type))}
 function clientRecv(m){if(m.t==='state')onState(m);else if(m.t==='start')onStart();else if(m.t==='hurt')onHurt(m);else if(m.t==='end')onEnd(m);
   else if(m.t==='full')lstat('Salon complet ou partie déjà commencée.')}
-function onState(st){MP.players=st.players;MP.state=st.state;renderPlayers();const me=MP.players[MP.me];if(me&&MP.inGame)setHP(me.hp)}
-function startGame(){if(!MP.host||Object.keys(MP.players).length<2)return;MP.state='game';
+function onState(st){MP.players=st.players;MP.state=st.state;MP.outfits=!!st.outfits;if(MP.outfits)initDetector();renderPlayers();const me=MP.players[MP.me];if(me&&MP.inGame)setHP(me.hp)}
+function startGame(){if(!MP.host||!canStart())return;MP.state='game';
   Object.values(MP.players).forEach(p=>{p.hp=100;p.alive=true});bcast({t:'start'});syncState();onStart()}
 function onStart(){$('lobby').classList.remove('on');$('mpOver').hidden=true;MP.inGame=true;$('go').click();setTimeout(()=>{setHP(100);toast('DUEL : TOUCHE TON ADVERSAIRE !')},400)}
 function onHurt(m){if(m.to!==MP.me)return;setHP(m.hp);hurtFx();if(m.hp<=0)showOver('ÉLIMINÉ',m.by+" t'a éliminé. Attends la fin de la partie…",false)}
@@ -780,10 +827,34 @@ function onEnd(m){MP.inGame=false;const win=m.winner===MP.me;showOver(win?'VICTO
 function showOver(t,sub,btn){$('mpOverT').textContent=t;$('mpOverS').textContent=sub;$('mpBack').hidden=!btn;$('mpOver').hidden=false;$('mpOver').classList.toggle('win',t==='VICTOIRE')}
 function hurtFx(){const h=$('hurt');h.classList.remove('on');void h.offsetWidth;h.classList.add('on');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
 function leaveRoom(silent){try{MP.peer&&MP.peer.destroy()}catch(e){}
-  Object.assign(MP,{on:false,host:false,peer:null,conns:{},hostConn:null,players:{},state:'idle',inGame:false,code:''});
+  Object.assign(MP,{on:false,host:false,peer:null,conns:{},hostConn:null,players:{},state:'idle',inGame:false,code:'',outfits:false,sigs:{}});
   $('lRoom').hidden=true;$('lHome').hidden=false;if(!silent)lstat('')}
+// ===== photo de tenue d'un joueur =====
+let snapFor=null,snapStream=null;
+async function openSnap(id){const p=MP.players[id];if(!p)return;click();snapFor=id;$('snapName').textContent=p.name;$('snap').hidden=false;initDetector();
+  try{snapStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    $('snapV').srcObject=snapStream;await $('snapV').play()}catch(e){toast('CAMÉRA INDISPONIBLE');closeSnap()}}
+function closeSnap(){try{snapStream&&snapStream.getTracks().forEach(t=>t.stop())}catch(e){}snapStream=null;$('snapV').srcObject=null;$('snap').hidden=true;snapFor=null}
+let snapWait=null;
+async function takeSnap(){const v=$('snapV');if(!v.videoWidth)return;if(!detW||!detReady){toast('ANALYSE EN PRÉPARATION… RÉESSAIE');return}
+  play('empty',.6,1.3);$('snapTake').disabled=true;
+  try{const bmp=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth)});
+    const r=await new Promise(res=>{snapWait=res;detW.postMessage({id:'sig',bmp},[bmp])});
+    if(!r.found||!r.sig){toast('PERSONNE NON DÉTECTÉE : RECULE POUR LA PRENDRE EN ENTIER')}
+    else{MP.sigs[snapFor]=r.sig;try{localStorage.setItem('sigs:'+MP.code,JSON.stringify(MP.sigs))}catch(e){}
+      toast('TENUE ENREGISTRÉE : '+MP.players[snapFor].name);closeSnap();
+      const ids=Object.keys(MP.sigs).filter(i=>MP.players[i]);if(MP.host){MP.players[MP.me].photos=ids;syncState()}else sendHost({t:'photos',ids});renderPlayers()}}
+  catch(e){toast('ERREUR PHOTO')}$('snapTake').disabled=false}
+$('snapTake').onclick=takeSnap;$('snapCancel').onclick=()=>{click();closeSnap()};
+// ressemblance entre deux tenues (0 = rien à voir, 1 = identique)
+function simH(a,b){let s=0;for(let i=0;i<a.length;i++)s+=Math.sqrt(a[i]*b[i]);return s}
+function matchSig(sg){let best=null,bs=0,second=0;
+  for(const id in MP.sigs){const p=MP.players[id];if(!p||!p.alive||id===MP.me)continue;const r=MP.sigs[id];
+    const v=.6*simH(sg.top.h,r.top.h)+.4*simH(sg.bot.h,r.bot.h);if(v>bs){second=bs;bs=v;best=id}else if(v>second)second=v}
+  return bs>=.62?best:null}   // en dessous : personne qui ne joue pas
 function shareText(){const u='https://idmixstudio-ops.github.io/PistolerAR/?salon='+MP.code;return 'Rejoins mon salon REEL TACTIC ! Code : '+MP.code+'\n'+u+'\nApp Android : https://github.com/idmixstudio-ops/PistolerAR/releases/latest/download/ReelTactic.apk'}
 $('lCreate').onclick=()=>{click();createRoom()};
+document.querySelectorAll('#lOut button').forEach(b=>b.onclick=()=>{if(!MP.host||MP.state==='game')return;click();MP.outfits=b.dataset.v==='1';if(MP.outfits)initDetector();syncState()});
 $('lJoin').onclick=()=>{click();joinRoom()};
 $('lCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
 $('lStart').onclick=()=>{click();startGame()};
