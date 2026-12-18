@@ -43,6 +43,8 @@ jobs:
           test -f app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk ../ReelTactic.apk
           AS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          # signature complète v1 + v2 + v3 (certains Xiaomi/MIUI refusent un APK sans signature v1)
+          "$AS" sign --ks ../debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --min-sdk-version 21 ../ReelTactic.apk
           "$AS" verify --verbose --print-certs ../ReelTactic.apk
           ls -la ../ReelTactic.apk
       - uses: actions/upload-artifact@v4
