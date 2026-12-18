@@ -37,6 +37,15 @@ if 'signingConfigs' not in t:
     t = re.sub(r'(buildTypes \{\s*release \{)', r'\1\n            signingConfig signingConfigs.reel', t, count=1)
 assert 'signingConfig signingConfigs.reel' in t, 'build.gradle : signature non ajoutée'
 open(g, 'w').write(t)
+# icône : l'outil @capacitor/assets ajoute une marge (inset 16,7 %) qui rétrécit l'image ; on l'enlève pour qu'elle remplisse l'icône
+import glob
+for f in glob.glob('android/app/src/main/res/mipmap-anydpi*/ic_launcher*.xml'):
+    x = open(f).read()
+    refs = re.findall(r'android:drawable="([^"]+)"', x)
+    if len(refs) >= 2:
+        open(f, 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                           '    <background android:drawable="' + refs[0] + '"/>\n    <foreground android:drawable="' + refs[1] + '"/>\n</adaptive-icon>\n')
+        print('icône sans marge :', f, refs[:2])
 d = 'android/app/src/main/java/com/idmixstudio/reeltactic'
 os.makedirs(d, exist_ok=True)
 open(d + '/MainActivity.java', 'w').write(open('native/MainActivity.java').read())
