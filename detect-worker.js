@@ -54,7 +54,7 @@ function sigOf(bmp, b) {
 }
 
 onmessage = e => {
-  const { bmp, cx, cy, id, wantSig } = e.data;
+  const { bmp, cx, cy, id, wantSig, t0 } = e.data;
   let boxes = [], onBody = false, sig = null, found = false;
   try {
     if (ready) {
@@ -74,5 +74,5 @@ onmessage = e => {
     }
   } catch (err) { postMessage({ error: String(err && err.message || err) }); }
   try { bmp.close(); } catch (_) {}
-  postMessage({ id, ready, boxes, onBody, sig, found });
+  postMessage({ id, ready, boxes, onBody, sig, found, t0, mp: !!wantSig });
 };

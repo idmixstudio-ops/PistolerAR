@@ -58,8 +58,8 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #reload:active{transform:scale(.92)}
 #reload.busy{animation:pulse .5s ease-in-out infinite alternate}
 #hud.editing .drag{pointer-events:auto!important;outline:2px dashed #ffd54a;outline-offset:3px;cursor:move;touch-action:none}
-#hud.editing .drag{transform-origin:0 0}
 #hud.editing .drag.sel{outline-color:#7CFC00}
+#hud.editing .drag:active,#hud.editing .drag.hold,#hud.editing #top button:active{transform:none!important}
 #hud.editing .drag.grab{outline-color:#7CFC00;filter:brightness(1.15)}
 #editbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:30;
   background:#23261ef2;border:2px solid #6b6f55;border-radius:10px;padding:6px 8px}
@@ -717,7 +717,7 @@ $('go').onclick=async()=>{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent="Caméra indisponible ici. Utilise le mode démo ou ouvre le jeu sur sa propre adresse https.";return}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:SET.fps||60}},audio:false});
-    $('cam').srcObject=s;await $('cam').play();begin();initDetector();
+    $('demo').style.display='none';$('cam').style.display='';$('cam').srcObject=s;await $('cam').play();begin();initDetector();
     setTimeout(()=>{const v=$('cam');if(v.srcObject&&(!v.videoWidth||v.readyState<2))toast('CAMÉRA NOIRE : VÉRIFIE L\'AUTORISATION DE LA CAMÉRA')},2500);
     const tr=s.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
     // vitesse de la caméra : 60 img/s demandées, au moins 40 si le téléphone le permet
@@ -752,27 +752,34 @@ setInterval(()=>{const v=$('cam');if(!v.srcObject||v.readyState<2||$('start').st
 // À chaque tir, l'image EXACTE de ce moment est analysée : les points dépendent de ce qu'il y avait
 // réellement sous le viseur quand tu as tiré. Les balles tirées pendant l'analyse comptent avec cette image.
 let detW=null,detReady=false,shotBusy=false,pendingShots=0,score=0;
-function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=3',{type:'module'})}catch(e){window.__err&&__err('Détection : '+e.message);return}
+function initDetector(){if(detW)return;try{detW=new Worker('detect-worker.js?v=4',{type:'module'})}catch(e){window.__err&&__err('Détection : '+e.message);return}
   detW.onmessage=e=>{const d=e.data;if(d.ready&&!d.id){detReady=true;return}
     if(d.error){window.__err&&__err('Détection : '+d.error);shotBusy=false;pendingShots=0;return}
     if(d.id==='sig'){if(snapWait){const f=snapWait;snapWait=null;f(d)}return}
-    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;if(!d.onBody)return;
-      if(MP.inGame&&MP.outfits){const tg=d.sig&&matchSig(d.sig);if(!tg)return;          // passant : rien
-        for(let i=0;i<n;i++)setTimeout(hitFx,i*70);sendHost({t:'hit',n,target:tg});return}
-      for(let i=0;i<n;i++)setTimeout(hitFx,i*70);if(MP.inGame)sendHost({t:'hit',n})}};
+    if(d.id==='trk'){trkBusy=false;TRK={t:d.t0||0,onBody:d.onBody,sig:d.sig,mp:d.mp};return}
+    if(d.id==='shot'){const n=pendingShots;pendingShots=0;shotBusy=false;applyHit(n,d.onBody,d.sig)}};
   detW.onerror=e=>{window.__err&&__err('Détection : '+(e.message||'erreur'));shotBusy=false;pendingShots=0}}
 function vidMap(){const v=$('cam'),W=window.APPW||innerWidth,H=window.APPH||innerHeight,k=Math.max(W/v.videoWidth,H/v.videoHeight);return{k,ox:(W-v.videoWidth*k)/2,oy:(H-v.videoHeight*k)/2}}
-async function registerShot(){const v=$('cam');
-  if(!detW||!detReady||!v.srcObject||v.readyState<2||!v.videoWidth)return;
-  pendingShots+=(CW&&CW.pellets)||1;if(shotBusy)return;shotBusy=true;
-  try{const m=vidMap(),W=window.APPW||innerWidth,H=window.APPH||innerHeight;
-    const cx=((W/2-m.ox)/m.k)/v.videoWidth,cy=((H/2-m.oy)/m.k)/v.videoHeight;   // viseur en coordonnées caméra (0..1)
-    const sw=480,sh=Math.round(480*v.videoHeight/v.videoWidth);
-    const bmp=await createImageBitmap(v,{resizeWidth:sw,resizeHeight:sh,resizeQuality:'low'});
-    detW.postMessage({id:'shot',bmp,cx,cy,wantSig:!!(MP.inGame&&MP.outfits)},[bmp])}catch(e){shotBusy=false;pendingShots=0}}
-function hitFx(){score+=10;$('scoreV').textContent=score;const h=$('hud');
+// Touche IMMÉDIATE : la détection tourne en continu ; au tir on prend le dernier résultat (image de moins de 0,35 s)
+let TRK={t:0},trkBusy=false;const TRK_MAX=350;
+function applyHit(n,onBody,sig){if(!onBody||!n)return;
+  if(MP.inGame&&MP.outfits){const tg=sig&&matchSig(sig);if(!tg)return;hitFx(n);sendHost({t:'hit',n,target:tg});return}   // passant : rien
+  hitFx(n);if(MP.inGame)sendHost({t:'hit',n})}
+async function postFrame(id){const v=$('cam'),m=vidMap(),W=window.APPW||innerWidth,H=window.APPH||innerHeight;
+  const cx=((W/2-m.ox)/m.k)/v.videoWidth,cy=((H/2-m.oy)/m.k)/v.videoHeight;   // viseur en coordonnées caméra (0..1)
+  const sw=480,sh=Math.round(480*v.videoHeight/v.videoWidth),t0=performance.now();
+  const bmp=await createImageBitmap(v,{resizeWidth:sw,resizeHeight:sh,resizeQuality:'low'});
+  detW.postMessage({id,bmp,cx,cy,t0,wantSig:!!(MP.inGame&&MP.outfits)},[bmp])}
+function camOk(){const v=$('cam');return detW&&detReady&&v.srcObject&&v.readyState>=2&&v.videoWidth}
+setInterval(()=>{if(trkBusy||shotBusy||!camOk()||document.hidden||(window.__idle&&window.__idle()))return;
+  trkBusy=true;postFrame('trk').catch(()=>{trkBusy=false})},16);
+async function registerShot(){if(!camOk())return;const n=(CW&&CW.pellets)||1;
+  if(performance.now()-TRK.t<TRK_MAX&&!!TRK.mp===!!(MP.inGame&&MP.outfits)){applyHit(n,TRK.onBody,TRK.sig);return}   // tout de suite
+  pendingShots+=n;if(shotBusy)return;shotBusy=true;                                        // résultat trop vieux : on analyse l'image du tir
+  try{await postFrame('shot')}catch(e){shotBusy=false;pendingShots=0}}
+function hitFx(n){n=n||1;score+=10*n;$('scoreV').textContent=score;const h=$('hud');
   const mk=document.createElement('i');mk.className='hitmk';h.appendChild(mk);
-  const p=document.createElement('b');p.className='pts';p.textContent='+10';p.style.marginLeft=(14+(Math.random()-.5)*24)+'px';h.appendChild(p);
+  const p=document.createElement('b');p.className='pts';p.textContent='+'+10*n;p.style.marginLeft=(14+(Math.random()-.5)*24)+'px';h.appendChild(p);
   setTimeout(()=>{mk.remove();p.remove()},950);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 // ===== MULTIJOUEUR : salon par code (connexion directe entre téléphones, PeerJS) =====
 const MP={on:false,host:false,peer:null,conns:{},hostConn:null,code:'',me:'',name:'',players:{},state:'idle',inGame:false,outfits:false,sigs:{}};
@@ -972,30 +979,39 @@ if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)
 // ===== disposition des boutons (déplaçables, gardée dans le téléphone) =====
 const DRAG=['hpbar','ammobar','fire','reload','top','swapBtn'];let layoutBefore=null;
 function loadLayout(){try{return JSON.parse(localStorage.getItem('hudLayout')||'null')}catch(e){return null}}
+// chaque bouton est placé par son CENTRE (en %) : la taille change autour du centre, donc aucun décalage entre l'éditeur et le jeu
+function hudBox(){const r=$('hud').getBoundingClientRect();return r.width?r:{left:0,top:0,width:APPW,height:APPH}}
+function placeC(e,cx,cy){e.style.left=cx+'%';e.style.top=cy+'%';e.style.right='auto';e.style.bottom='auto';e.style.translate='-50% -50%'}
 function applyLayout(L){DRAG.forEach(id=>{const e=$(id);
-  if(L&&L[id]){e.style.left=L[id][0]+'%';e.style.top=L[id][1]+'%';e.style.right='auto';e.style.bottom='auto';e.style.scale=L[id][2]||1}
-  else{e.style.left=e.style.top=e.style.right=e.style.bottom='';e.style.scale=''}})}
-function curLayout(){const L={};DRAG.forEach(id=>{const r=$(id).getBoundingClientRect();L[id]=[+(r.left/APPW*100).toFixed(2),+(r.top/APPH*100).toFixed(2),+(parseFloat($(id).style.scale)||1).toFixed(2)]});return L}
-function keepInside(){DRAG.forEach(id=>{const e=$(id);if(!e||!e.style.left)return;const r=e.getBoundingClientRect();const W=window.APPW||innerWidth,H=window.APPH||innerHeight;
-  if(!r.width)return;let x=r.left,y=r.top;if(x+r.width>W)x=W-r.width-4;if(y+r.height>H)y=H-r.height-4;x=Math.max(0,x);y=Math.max(0,y);
-  if(x!==r.left||y!==r.top){e.style.left=(x/W*100)+'%';e.style.top=(y/H*100)+'%'}})}
-applyLayout(loadLayout());
+  if(L&&L.v===2&&L[id]){placeC(e,L[id][0],L[id][1]);e.style.scale=L[id][2]||1}
+  else{e.style.left=e.style.top=e.style.right=e.style.bottom='';e.style.translate='';e.style.scale=''}})}
+function curLayout(){const L={v:2},B=hudBox();DRAG.forEach(id=>{const r=$(id).getBoundingClientRect();
+  L[id]=[+((r.left+r.width/2-B.left)/B.width*100).toFixed(3),+((r.top+r.height/2-B.top)/B.height*100).toFixed(3),+(parseFloat($(id).style.scale)||1).toFixed(2)]});return L}
+function moveC(e,x,y){const B=hudBox();placeC(e,(x-B.left)/B.width*100,(y-B.top)/B.height*100)}   // x,y = centre voulu (écran)
+function keepInside(){const B=hudBox();DRAG.forEach(id=>{const e=$(id);if(!e||!e.style.left)return;const r=e.getBoundingClientRect();
+  if(!r.width)return;const hw=r.width/2,hh=r.height/2;let cx=r.left+hw,cy=r.top+hh;
+  const nx=Math.min(Math.max(cx,B.left+hw),B.left+B.width-hw),ny=Math.min(Math.max(cy,B.top+hh),B.top+B.height-hh);
+  if(Math.abs(nx-cx)>.5||Math.abs(ny-cy)>.5)moveC(e,nx,ny)})}
+{const old=loadLayout();if(old&&old.v!==2){   // ancienne disposition (coin haut-gauche) : convertie une fois
+  DRAG.forEach(id=>{const e=$(id);if(old[id]){e.style.left=old[id][0]+'%';e.style.top=old[id][1]+'%';e.style.right=e.style.bottom='auto';e.style.transformOrigin='0 0';e.style.scale=old[id][2]||1}});
+  requestAnimationFrame(()=>{const B=hudBox();if(B.width>100){const L=curLayout();DRAG.forEach(id=>$(id).style.transformOrigin='');applyLayout(L);try{localStorage.setItem('hudLayout',JSON.stringify(L))}catch(e){}}})}
+ else applyLayout(old)}
 DRAG.forEach(id=>{const el=$(id);let ox=0,oy=0;
   el.addEventListener('pointerdown',e=>{if(!EDIT)return;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    const r=el.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;el.classList.add('grab');select(el)},true);
-  el.addEventListener('pointermove',e=>{if(!EDIT||!el.classList.contains('grab'))return;const r=el.getBoundingClientRect();
-    const x=Math.max(0,Math.min(APPW-r.width,e.clientX-ox)),y=Math.max(0,Math.min(APPH-r.height,e.clientY-oy));
-    el.style.left=(x/APPW*100)+'%';el.style.top=(y/APPH*100)+'%';el.style.right='auto';el.style.bottom='auto'});
+    const r=el.getBoundingClientRect();ox=e.clientX-(r.left+r.width/2);oy=e.clientY-(r.top+r.height/2);el.classList.add('grab');select(el)},true);
+  el.addEventListener('pointermove',e=>{if(!EDIT||!el.classList.contains('grab'))return;const r=el.getBoundingClientRect(),B=hudBox(),hw=r.width/2,hh=r.height/2;
+    moveC(el,Math.max(B.left+hw,Math.min(B.left+B.width-hw,e.clientX-ox)),Math.max(B.top+hh,Math.min(B.top+B.height-hh,e.clientY-oy)))});
   for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,()=>el.classList.remove('grab'));
 });
 let SEL=null;function select(el){DRAG.forEach(id=>$(id).classList.remove('sel'));SEL=el;el.classList.add('sel');
   const v=Math.round((parseFloat(el.style.scale)||1)*100);$('sz').value=v;$('szVal').textContent=v+'%'}
-$('sz').addEventListener('input',()=>{if(!SEL)return;const v=+$('sz').value;SEL.style.scale=v/100;$('szVal').textContent=v+'%';
-  const r=SEL.getBoundingClientRect();if(r.right>APPW||r.bottom>APPH){SEL.style.left=(Math.max(0,APPW-r.width)/APPW*100)+'%';SEL.style.top=(Math.max(0,Math.min(r.top,APPH-r.height))/APPH*100)+'%';SEL.style.right=SEL.style.bottom='auto'}});
+$('sz').addEventListener('input',()=>{if(!SEL)return;const v=+$('sz').value;
+  if(!SEL.style.left){const r=SEL.getBoundingClientRect();moveC(SEL,r.left+r.width/2,r.top+r.height/2)}   // bouton encore à sa place d'origine : on fixe son centre
+  SEL.style.scale=v/100;$('szVal').textContent=v+'%';keepInside()});
 function startEdit(){EDIT=true;$('game').style.visibility='visible';setTimeout(music,0);layoutBefore=curLayout();$('settings').classList.remove('on');$('start').style.display='none';
   if(!$('cam').srcObject){$('demo').style.display='block';$('cam').style.display='none'}
   $('hud').classList.add('editing');$('editbar').style.display='flex';select($('fire'))}
-function endEdit(){EDIT=false;$('game').style.visibility='hidden';$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex';music()}
+function endEdit(){EDIT=false;$('game').style.visibility='hidden';if(!$('cam').srcObject){$('demo').style.display='none';$('cam').style.display=''}$('hud').classList.remove('editing');$('editbar').style.display='none';$('start').style.display='flex';music()}
 $('menuBtn').onclick=()=>{if(EDIT)return;audio();click(700);clearInterval(holdT);holdT=null;$('fire').classList.remove('hold');setVol();$('pause').classList.add('on')};
 $('pVolR').addEventListener('input',()=>{SET.vol=+$('pVolR').value;try{localStorage.setItem('settings',JSON.stringify(SET))}catch(e){}setVol()});
 $('pResume').onclick=()=>{click(800);$('pause').classList.remove('on')};
