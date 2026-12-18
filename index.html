@@ -622,6 +622,11 @@ const G3D=(()=>{try{
   addEventListener('pointermove',e=>{if(!dragging)return;yawR=-(e.clientX-dX)*8;pitR=-(e.clientY-dY)*8;dX=e.clientX;dY=e.clientY});
   addEventListener('pointerup',()=>{if(dragging){dragging=false;yawR=pitR=0}});
   const clamp=(v,a)=>Math.max(-a,Math.min(a,v));
+  // orientation absolue du téléphone -> caméra du monde (même calcul que les applis de réalité augmentée)
+  let ORI=null;const _eu=new THREE.Euler(),_z=new THREE.Vector3(0,0,1),_e2=new THREE.Euler(),_q0=new THREE.Quaternion(),_q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),D2R=Math.PI/180;
+  addEventListener('deviceorientation',e=>{if(e.alpha==null||e.beta==null)return;ORI={a:e.alpha,b:e.beta,g:e.gamma||0,t:performance.now()}});
+  function scrAngle(){return ((screen.orientation&&screen.orientation.angle)||window.orientation||0)}
+  function oriQuat(q,a,b,g,o){_e2.set(b*D2R,a*D2R,-g*D2R,'YXZ');q.setFromEuler(_e2);q.multiply(_q1);q.multiply(_q0.setFromAxisAngle(_z,-o*D2R))}
 
   const base={x:0,y:-.13,z:-.4};
   let kick=0,kickV=0,slideZ=0,trigK=0,flashT=0,reloadT=-1,last=performance.now();
@@ -633,9 +638,13 @@ const G3D=(()=>{try{
     const dt=Math.min((now-last)/1000,.05);last=now;const t=now/1000;
     kickV+=(-kick*260-kickV*18)*dt;kick+=kickV*dt;
     if(dragging){yawR*=.85;pitR*=.85}
-    yawW+=yawR*dt*Math.PI/180*(dragging?.25:1);
-    if(now-gravT<600)pitW+=(gravP-pitW)*Math.min(1,dt*8);else pitW=clamp(pitW+pitR*dt*Math.PI/180,1.3);
-    wcam.rotation.set(pitW,yawW,0);nadeTick(dt);
+    if(ORI&&now-ORI.t<1000&&!dragging){            // orientation réelle du téléphone (gyroscope fusionné par le système)
+      oriQuat(wcam.quaternion,ORI.a,ORI.b,ORI.g,scrAngle());_eu.setFromQuaternion(wcam.quaternion,'YXZ');yawW=_eu.y;pitW=_eu.x}
+    else{
+      yawW+=yawR*dt*Math.PI/180*(dragging?.25:1);
+      if(now-gravT<600)pitW+=(gravP-pitW)*Math.min(1,dt*8);else pitW=clamp(pitW+pitR*dt*Math.PI/180,1.3);
+      wcam.rotation.set(pitW,yawW,0)}
+    nadeTick(dt);
     {const g=SENS/65,k=Math.min(1,dt*(2+5*g));swY+=(clamp(yawR*.004*g,.45)-swY)*k;swP+=(clamp(pitR*.003*g,.25)-swP)*k}
     slideZ=Math.max(0,slideZ-dt*.45);slide.position.z=slideZ;
     trigK=Math.max(0,trigK-dt*.12);trig.position.z=-.1+trigK;
@@ -785,7 +794,8 @@ $('swapBtn').addEventListener('pointerdown',async e=>{e.preventDefault();if(EDIT
 addEventListener('keydown',e=>{if(e.code==='Space')shoot();if(e.key==='r')reload()});
 $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 
-function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
+function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}}
 function begin(){NADE_N=4;nadeUI();G3D.nadeReset&&G3D.nadeReset();G3D.poke&&G3D.poke();$('game').style.visibility='visible';setHP(100);AMMO={};if(CW){mag=MAG;render()}score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
