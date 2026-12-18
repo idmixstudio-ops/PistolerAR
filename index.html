@@ -57,6 +57,7 @@ video,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #nadeBtn{left:calc(calc(var(--W)*0.03) + env(safe-area-inset-left));top:calc(50% - clamp(84px,calc(var(--W)*0.12),max(110px,calc(var(--H)*0.17)))/2);width:clamp(84px,calc(var(--W)*0.12),max(110px,calc(var(--H)*0.17)));height:clamp(84px,calc(var(--W)*0.12),max(110px,calc(var(--H)*0.17)));background-image:url(ui/btn_grenade.webp)}
 #nadeBtn:active,#nadeBtn.aim{transform:scale(.92);filter:brightness(1.15)}
 #nadeBtn.empty{filter:grayscale(1) brightness(.55)}
+#fire.nade{background-image:url(ui/btn_grenade.webp)}
 #nadeBtn b{position:absolute;right:2%;top:2%;min-width:24px;height:24px;padding:0 4px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#23261ef0;border:2px solid #b9a66f;color:#efe6c9;font:900 13px/1 'Arial Black',sans-serif;pointer-events:none}
 #swapBtn b{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);white-space:nowrap;font:900 10px/1 'Arial Black',sans-serif;color:#efe6c9;background:#23261ecc;padding:3px 6px;border-radius:3px;pointer-events:none}
 #reload:active{transform:scale(.92)}
@@ -773,7 +774,7 @@ function reload(){
   },G3D.reloadMs);
 }
 $('fire').addEventListener('contextmenu',e=>e.preventDefault());
-$('fire').addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();firePid=e.pointerId;$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
+$('fire').addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();if(nadeMode){nadeThrowNow();return}firePid=e.pointerId;$('fire').classList.add('hold');shoot();clearInterval(holdT);if(AUTO)holdT=setInterval(shoot,RATE)});
 let firePid=null;
 let burst=0;
 function stopFire(e){if(e&&firePid!==null&&e.pointerId!==firePid)return;if(burst>0){play('tail',burst>2?.6:.3);burst=0}firePid=null;clearInterval(holdT);holdT=null;$('fire').classList.remove('hold')}
@@ -796,7 +797,7 @@ $('fs').onclick=()=>{if(EDIT)return;try{(document.documentElement.requestFullscr
 
 function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}
   try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}}
-function begin(){NADE_N=4;nadeUI();G3D.nadeReset&&G3D.nadeReset();G3D.poke&&G3D.poke();$('game').style.visibility='visible';setHP(100);AMMO={};if(CW){mag=MAG;render()}score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
+function begin(){NADE_N=4;nadeUI();nadeMode&&setNadeMode(false);G3D.nadeReset&&G3D.nadeReset();G3D.poke&&G3D.poke();$('game').style.visibility='visible';setHP(100);AMMO={};if(CW){mag=MAG;render()}score=0;$('scoreV').textContent='0';setTimeout(()=>play('draw',.9),250);$('start').style.display='none';audio();music();render();requestAnimationFrame(()=>keepInside())}
 function demo(msg){G3D.lightReset&&G3D.lightReset();$('demo').style.display='block';$('cam').style.display='none';if(msg)say(msg,2500);begin()}
 $('demoBtn').onclick=()=>{askMotion();demo()};
 $('go').onclick=async()=>{
@@ -866,14 +867,16 @@ async function registerShot(){if(!camOk())return;const n=(CW&&CW.pellets)||1;
   pendingShots+=n;if(shotBusy)return;shotBusy=true;                                        // résultat trop vieux : on analyse l'image du tir
   try{await postFrame('shot')}catch(e){shotBusy=false;pendingShots=0}}
 // ===== grenade (bouton à maintenir : trait de visée ; lâcher : lancer ; explosion 3 s après) =====
-let NADE_N=4,nadePid=null;
+// grenade : 1) toucher le bouton grenade -> trait de visée + le bouton TIR devient la grenade ; 2) toucher TIR -> lancer
+let NADE_N=4,nadeMode=false;
 function nadeUI(){$('nadeN').textContent=NADE_N;$('nadeBtn').classList.toggle('empty',NADE_N<=0)}
+function setNadeMode(on){nadeMode=!!on;$('nadeBtn').classList.toggle('aim',nadeMode);$('fire').classList.toggle('nade',nadeMode);
+  if(nadeMode){stopFire();G3D.poke&&G3D.poke()}G3D.nadeAim&&G3D.nadeAim(nadeMode)}
+function nadeThrowNow(){if(G3D.nadeThrow&&G3D.nadeThrow()){NADE_N--;nadeUI();play('draw',.7,1.35);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}setNadeMode(false)}
 {const nb=$('nadeBtn');
-  nb.addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();audio();if(NADE_N<=0){play('empty',.6);return}
-    nadePid=e.pointerId;try{nb.setPointerCapture(e.pointerId)}catch(_){}nb.classList.add("aim");G3D.poke&&G3D.poke();G3D.nadeAim&&G3D.nadeAim(true)});
-  for(const ev of['pointerup','pointercancel'])nb.addEventListener(ev,e=>{if(nadePid===null||e.pointerId!==nadePid)return;nadePid=null;nb.classList.remove('aim');
-    if(ev==='pointercancel'){G3D.nadeAim&&G3D.nadeAim(false);return}
-    if(G3D.nadeThrow&&G3D.nadeThrow()){NADE_N--;nadeUI();play('draw',.7,1.35)}});
+  nb.addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();audio();click();
+    if(nadeMode){setNadeMode(false);return}                         // 2e appui : annuler
+    if(NADE_N<=0){play('empty',.6);return}setNadeMode(true)});
   nb.addEventListener('contextmenu',e=>e.preventDefault())}
 // tremblement de l'écran (image de la caméra + 3D), plus fort quand l'explosion est proche
 function shake(amp,dur){const els=[$('cam'),$('demo'),$('gl')],t0=performance.now();cancelAnimationFrame(shake.r);
@@ -976,7 +979,7 @@ function checkEnd(){const alive=Object.values(MP.players).filter(p=>p.alive);
   Object.values(MP.players).forEach(p=>{p.hp=100;p.alive=true});
   const m={t:'round',winner:w?w.id:null,wname:w?w.name:'',score:scoreLine()};bcast(m);onRound(m);syncState()}
 function onRound(m){if(!MP.inGame)return;const win=m.winner===MP.me;
-  setHP(100);AMMO={};if(CW){mag=MAG;render()}NADE_N=4;nadeUI();G3D.nadeReset&&G3D.nadeReset();
+  setHP(100);AMMO={};if(CW){mag=MAG;render()}NADE_N=4;nadeUI();nadeMode&&setNadeMode(false);G3D.nadeReset&&G3D.nadeReset();
   showOver(win?'+1 POINT':'MANCHE PERDUE',m.score+'  ·  premier à '+WIN_PTS+' points',false);$('mpOver').classList.toggle('win',win);
   clearTimeout(onRound.t);onRound.t=setTimeout(()=>{if(MP.inGame)$('mpOver').hidden=true},2200)}
 function joinRoom(){const code=($('lCode').value||'').trim().toUpperCase();if(code.length!==5){lstat('Entre le code à 5 caractères de ton ami.');return}
